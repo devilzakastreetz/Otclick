@@ -44,8 +44,8 @@ export function ProfilePage() {
           </>
         ) : (
           <>
-            <Stat value={authored.length} label="обращений" />
-            <Stat value={authored.filter((t) => t.type === 'kaizen').length} label="Kaizen-идей" />
+            <Stat value={authored.length} label="заявок" />
+            <Stat value={authored.filter((t) => t.type === 'kaizen').length} label="идей" />
             <Stat value={authored.filter(isCompleted).length} label="решено" />
           </>
         )}

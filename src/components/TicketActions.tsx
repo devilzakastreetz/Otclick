@@ -58,12 +58,12 @@ export function TicketActions({ ticket: t }: { ticket: Ticket }) {
     if (isProblem && ['Новая', 'На рассмотрении', 'Возвращена на доработку'].includes(t.status)) {
       btn('assign', (
         <Button icon={<UserPlus className="h-4 w-4" />} onClick={() => setMode('assign')}>
-          {t.status === 'Возвращена на доработку' ? 'Переназначить исполнителя' : 'Назначить исполнителя'}
+          {t.status === 'Возвращена на доработку' ? 'Переназначить работника' : 'Назначить работника'}
         </Button>
       ));
     }
     if (!isProblem && ['Новая', 'На рассмотрении'].includes(t.status)) {
-      btn('approve', <Button variant="pink" icon={<ThumbsUp className="h-4 w-4" />} onClick={() => setMode('approve')}>Оценить и одобрить</Button>);
+      btn('approve', <Button icon={<ThumbsUp className="h-4 w-4" />} onClick={() => setMode('approve')}>Оценить и одобрить</Button>);
       btn('reject', <Button variant="danger" icon={<ThumbsDown className="h-4 w-4" />} onClick={() => setMode('reject')}>Отклонить</Button>);
     }
     if (!isProblem && ['Одобрено', 'Возвращена на доработку'].includes(t.status)) {
@@ -76,7 +76,7 @@ export function TicketActions({ ticket: t }: { ticket: Ticket }) {
     }
     if (t.status === 'На проверке') {
       btn('accept', (
-        <Button variant="pink" icon={<CheckCheck className="h-4 w-4" />} loading={busy && mode === null}
+        <Button icon={<CheckCheck className="h-4 w-4" />} loading={busy && mode === null}
           onClick={() => go(() => data.changeStatus(t, isProblem ? 'Выполнена' : 'Внедрено', {}, 'Отчёт принят'))}>
           Принять отчёт
         </Button>
@@ -97,15 +97,15 @@ export function TicketActions({ ticket: t }: { ticket: Ticket }) {
   if (isAssignee) {
     if (t.status === 'Назначен исполнитель') {
       btn('take', (
-        <Button variant="pink" icon={<PlayCircle className="h-4 w-4" />} loading={busy && mode === null}
-          onClick={() => go(() => data.changeStatus(t, 'Принята в работу', {}, 'Исполнитель приступил к работе'))}>
+        <Button icon={<PlayCircle className="h-4 w-4" />} loading={busy && mode === null}
+          onClick={() => go(() => data.changeStatus(t, 'Принята в работу', {}, 'Работник приступил к работе'))}>
           Принять в работу
         </Button>
       ));
     }
     if (t.status === 'Одобрено') {
       btn('plan', (
-        <Button variant="pink" icon={<CalendarCheck className="h-4 w-4" />} loading={busy && mode === null}
+        <Button icon={<CalendarCheck className="h-4 w-4" />} loading={busy && mode === null}
           onClick={() => go(() => data.changeStatus(t, 'Запланировано', {}, 'Внедрение запланировано'))}>
           Запланировать внедрение
         </Button>
@@ -113,7 +113,7 @@ export function TicketActions({ ticket: t }: { ticket: Ticket }) {
     }
     if (t.status === 'Запланировано') {
       btn('start', (
-        <Button variant="pink" icon={<PlayCircle className="h-4 w-4" />} loading={busy && mode === null}
+        <Button icon={<PlayCircle className="h-4 w-4" />} loading={busy && mode === null}
           onClick={() => go(() => data.changeStatus(t, 'На этапе внедрения', {}, 'Начато внедрение'))}>
           Начать внедрение
         </Button>
@@ -128,7 +128,7 @@ export function TicketActions({ ticket: t }: { ticket: Ticket }) {
       ));
     }
     if (['Принята в работу', 'На этапе внедрения', 'Возвращена на доработку'].includes(t.status)) {
-      btn('report', <Button variant="pink" icon={<Send className="h-4 w-4" />} onClick={() => setMode('report')}>Отправить отчёт</Button>);
+      btn('report', <Button icon={<Send className="h-4 w-4" />} onClick={() => setMode('report')}>Отправить отчёт</Button>);
     }
     if (isStaffActive(t)) {
       btn('delay', <Button variant="outline" icon={<Hourglass className="h-4 w-4" />} onClick={() => setMode('delay')}>Причина задержки</Button>);
@@ -137,7 +137,7 @@ export function TicketActions({ ticket: t }: { ticket: Ticket }) {
 
   // ------------------------------------ Автор -----------------------------------
   if (isAuthor && (t.status === 'Выполнена' || t.status === 'Внедрено')) {
-    btn('rate', <Button variant="pink" icon={<ClipboardCheck className="h-4 w-4" />} onClick={() => setMode('rate')}>Подтвердить и оценить</Button>);
+    btn('rate', <Button icon={<ClipboardCheck className="h-4 w-4" />} onClick={() => setMode('rate')}>Подтвердить и оценить</Button>);
     btn('ret', <Button variant="danger" icon={<RotateCcw className="h-4 w-4" />} onClick={() => setMode('return')}>Вернуть на доработку</Button>);
   }
 
@@ -147,7 +147,7 @@ export function TicketActions({ ticket: t }: { ticket: Ticket }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-2">{buttons}</div>
+      {!mode && <div className="flex flex-col gap-3 [&_button]:h-14 [&_button]:w-full [&_button]:text-[17px]">{buttons}</div>}
       {mode === 'assign' && <AssignForm t={t} busy={busy} onCancel={() => setMode(null)} onSubmit={go} />}
       {mode === 'approve' && <ApproveForm t={t} busy={busy} onCancel={() => setMode(null)} onSubmit={go} />}
       {mode === 'reject' && <RejectForm t={t} busy={busy} onCancel={() => setMode(null)} onSubmit={go} />}
@@ -167,13 +167,13 @@ function waitingHint(t: Ticket): string {
     case 'Назначен исполнитель':
     case 'Одобрено':
     case 'Запланировано':
-      return 'Ожидается, что исполнитель примет задачу в работу.';
+      return 'Ожидается, что работник примет задачу в работу.';
     case 'Принята в работу':
     case 'На этапе внедрения':
     case 'Возвращена на доработку':
-      return 'Исполнитель работает над задачей.';
+      return 'Работник работает над задачей.';
     case 'На проверке':
-      return 'Отчёт исполнителя на проверке у администратора.';
+      return 'Отчёт работника на проверке у администратора.';
     case 'Выполнена':
     case 'Внедрено':
       return 'Ожидается подтверждение и оценка автора.';
@@ -203,14 +203,14 @@ function FormBox({ title, children, onCancel, busy, submitText, onSubmit, disabl
   tone?: 'primary' | 'pink' | 'danger';
 }) {
   return (
-    <div className="space-y-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
-      <p className="font-semibold text-ink">{title}</p>
+    <div className="sheet-in space-y-4 rounded-[28px] bg-ice p-5">
+      <p className="text-lg font-bold text-ink">{title}</p>
       {children}
-      <div className="flex justify-end gap-2">
-        <Button variant="ghost" onClick={onCancel} type="button">Отмена</Button>
-        <Button variant={tone === 'danger' ? 'danger' : tone} loading={busy} disabled={disabled} onClick={onSubmit}>
+      <div className="flex flex-col gap-2 pt-1">
+        <Button size="lg" variant={tone === 'danger' ? 'solidDanger' : 'primary'} loading={busy} disabled={disabled} onClick={onSubmit}>
           {submitText}
         </Button>
+        <Button size="lg" variant="ghost" onClick={onCancel} type="button">Отмена</Button>
       </div>
     </div>
   );
@@ -221,7 +221,7 @@ function StaffSelect({ value, onChange }: { value: string; onChange: (v: string)
   const staff = profiles.filter((p) => p.role === 'staff');
   return (
     <select className={inputCls} value={value} onChange={(e) => onChange(e.target.value)}>
-      <option value="">— выберите исполнителя —</option>
+      <option value="">— выберите работника —</option>
       {staff.map((p) => {
         const load = tickets.filter((x) => x.assignee_id === p.id && isStaffActive(x)).length;
         return (
@@ -265,7 +265,7 @@ function AssignForm({ t, busy, onCancel, onSubmit }: FormProps) {
             t,
             'Назначен исполнитель',
             { category, priority, assignee_id: assignee, deadline: new Date(deadline).toISOString() },
-            comment || `Исполнитель: ${name ?? '—'}`,
+            comment || `Работник: ${name ?? '—'}`,
           ),
         )
       }
@@ -280,13 +280,13 @@ function AssignForm({ t, busy, onCancel, onSubmit }: FormProps) {
           <PrioritySelect value={priority} onChange={setPriority} />
         </Field>
       </div>
-      <Field label="Исполнитель" required>
+      <Field label="Работник" required>
         <StaffSelect value={assignee} onChange={setAssignee} />
       </Field>
       <Field label="Дедлайн" required>
         <input type="datetime-local" className={inputCls} value={deadline} onChange={(e) => setDeadline(e.target.value)} />
       </Field>
-      <Field label="Комментарий для исполнителя">
+      <Field label="Комментарий для работника">
         <input className={inputCls} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Например: срочно, до начала пар" />
       </Field>
     </FormBox>
@@ -305,7 +305,7 @@ function ApproveForm({ t, busy, onCancel, onSubmit }: FormProps) {
   const ok = feasibility.trim() && resources.trim() && risks.trim() && assignee && deadline;
   return (
     <FormBox
-      title="Оценка Kaizen-предложения и одобрение"
+      title="Оценка идеи и одобрение"
       tone="pink"
       busy={busy}
       onCancel={onCancel}
@@ -337,7 +337,7 @@ function ApproveForm({ t, busy, onCancel, onSubmit }: FormProps) {
         <textarea className={inputCls} rows={2} value={risks} onChange={(e) => setRisks(e.target.value)} placeholder="Что может пойти не так" />
       </Field>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Исполнитель" required><StaffSelect value={assignee} onChange={setAssignee} /></Field>
+        <Field label="Работник" required><StaffSelect value={assignee} onChange={setAssignee} /></Field>
         <Field label="Срок внедрения" required>
           <input type="datetime-local" className={inputCls} value={deadline} onChange={(e) => setDeadline(e.target.value)} />
         </Field>

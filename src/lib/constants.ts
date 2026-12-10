@@ -1,7 +1,9 @@
 import type { Priority, Role, Status, TicketType } from './types';
 
 export const APP_NAME = 'Otclick';
-export const UNIVERSITY = 'КазНУ им. аль-Фараби';
+export const UNIVERSITY = 'Сервис заявок университета';
+/** Домен логинов: «bogdan» → bogdan@otclick.kz */
+export const LOGIN_DOMAIN = 'otclick.kz';
 
 export const CATEGORIES = [
   'Учебный процесс',
@@ -88,19 +90,19 @@ export const TRANSITIONS: { type: TicketType; from: Status; to: Status; role: Ro
 ];
 
 export const STATUS_STYLE: Record<Status, string> = {
-  'Новая': 'bg-sky-100 text-sky-700',
-  'На рассмотрении': 'bg-indigo-50 text-indigo-600',
-  'Назначен исполнитель': 'bg-violet-50 text-violet-600',
-  'Принята в работу': 'bg-amber-50 text-amber-700',
-  'Одобрено': 'bg-emerald-50 text-emerald-700',
+  'Новая': 'bg-pink-100 text-pink-700',
+  'На рассмотрении': 'bg-amber-100 text-amber-800',
+  'Назначен исполнитель': 'bg-violet-100 text-violet-700',
+  'Принята в работу': 'bg-sky-100 text-forest',
+  'Одобрено': 'bg-sky-100 text-forest',
   'Отклонено': 'bg-rose-100 text-rose-700',
-  'Запланировано': 'bg-violet-50 text-violet-600',
-  'На этапе внедрения': 'bg-amber-50 text-amber-700',
-  'На проверке': 'bg-pink-100 text-pink-700',
-  'Выполнена': 'bg-emerald-50 text-emerald-700',
-  'Внедрено': 'bg-emerald-50 text-emerald-700',
+  'Запланировано': 'bg-violet-100 text-violet-700',
+  'На этапе внедрения': 'bg-sky-100 text-forest',
+  'На проверке': 'bg-forest text-lime',
+  'Выполнена': 'bg-lime text-forest',
+  'Внедрено': 'bg-lime text-forest',
   'Закрыта': 'bg-slate-100 text-slate-600',
-  'Возвращена на доработку': 'bg-orange-100 text-orange-700',
+  'Возвращена на доработку': 'bg-rose-100 text-rose-700',
 };
 
 export const PRIORITY_LABEL: Record<Priority, string> = {
@@ -112,32 +114,36 @@ export const PRIORITY_LABEL: Record<Priority, string> = {
 
 export const PRIORITY_STYLE: Record<Priority, string> = {
   low: 'bg-slate-100 text-slate-600',
-  medium: 'bg-sky-50 text-sky-700',
+  medium: 'bg-sky-100 text-forest',
   high: 'bg-pink-100 text-pink-700',
   critical: 'bg-rose-600 text-white',
 };
 
 export const ROLE_LABEL: Record<Role, string> = {
   user: 'Пользователь',
-  staff: 'Персонал',
+  staff: 'Работник',
   admin: 'Администратор',
 };
 
 export const ROLE_DESCRIPTION: Record<Role, string> = {
-  user: 'Студент / Преподаватель',
-  staff: 'Исполнитель / Техслужба / Хозотдел',
-  admin: 'Руководство / Деканат / Диспетчер',
+  user: 'Студент · подаёт заявки',
+  staff: 'Работник · устраняет неполадки',
+  admin: 'Администратор · распределяет заявки',
 };
 
 export const TYPE_LABEL: Record<TicketType, string> = {
   problem: 'Проблема',
-  kaizen: 'Kaizen-предложение',
+  kaizen: 'Идея улучшения',
 };
 
-export const DEMO_PASSWORD = 'Kaizen2026!';
+export const DEMO_PASSWORD = '0000';
 
 export const DEMO_ACCOUNTS: { role: Role; email: string; name: string; hint: string }[] = [
-  { role: 'user', email: 'student@otclick.kz', name: 'Толымхан Асель', hint: 'Студентка 3 курса' },
-  { role: 'staff', email: 'staff@otclick.kz', name: 'Акшалова Анеля', hint: 'Техслужба' },
-  { role: 'admin', email: 'admin@otclick.kz', name: 'Рахым Сағыныш', hint: 'Диспетчер деканата' },
+  { role: 'user', email: 'oraz@otclick.kz', name: 'Жанатай Ораз', hint: 'Студент' },
+  { role: 'staff', email: 'artur@otclick.kz', name: 'Кан Артур', hint: 'Техслужба' },
+  { role: 'admin', email: 'bogdan@otclick.kz', name: 'Амиров Богдан', hint: 'Администратор' },
 ];
+
+/** Текст для экрана: в интерфейсе исполнитель называется «работник» */
+export const wording = (s: string | null | undefined) =>
+  (s ?? '').replace(/Назначен исполнитель/g, 'Назначен работник').replace(/Исполнитель:/g, 'Работник:');

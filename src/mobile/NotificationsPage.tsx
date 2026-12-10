@@ -2,6 +2,7 @@ import { BellOff, CheckCheck } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import { Empty } from '../components/ui';
 import { cn, timeAgo } from '../lib/utils';
+import { wording } from '../lib/constants';
 
 export function NotificationsPage() {
   const { notifications, markRead, openTicket, unread } = useData();
@@ -9,7 +10,7 @@ export function NotificationsPage() {
     <div className="space-y-4">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <h2 className="text-[22px] font-semibold text-ink">Уведомления</h2>
+          <h2 className="text-[30px] font-extrabold leading-tight text-ink">Уведомления</h2>
           <p className="text-sm text-slate-500">{unread ? `Непрочитанных: ${unread}` : 'Все прочитаны'}</p>
         </div>
         {unread > 0 && (
@@ -33,8 +34,8 @@ export function NotificationsPage() {
             >
               <span className={cn('mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full', n.is_read ? 'bg-slate-200' : 'bg-pink-500')} />
               <span className="min-w-0 flex-1">
-                <span className="block font-semibold text-ink">{n.title}</span>
-                {n.body && <span className="mt-0.5 block text-sm text-slate-600">{n.body}</span>}
+                <span className="block font-semibold text-ink">{wording(n.title)}</span>
+                {n.body && <span className="mt-0.5 block text-sm text-slate-600">{wording(n.body)}</span>}
                 <span className="mt-1 block text-xs text-slate-400">{timeAgo(n.created_at)}</span>
               </span>
             </button>

@@ -8,29 +8,29 @@ import { isFinished } from '../lib/workflow';
 import { Avatar, PriorityBadge, StatusBadge } from '../components/ui';
 
 export const C = {
-  sky: '#0EA5E9',
-  skyLight: '#38BDF8',
-  pink: '#EC4899',
-  pinkLight: '#F472B6',
-  ink: '#0F172A',
-  grid: '#E2E8F0',
-  muted: '#94A3B8',
+  sky: '#163300',
+  skyLight: '#9FE870',
+  pink: '#F0631C',
+  pinkLight: '#FFA05C',
+  ink: '#0E0F0C',
+  grid: '#E5E8E0',
+  muted: '#8F968A',
 };
-export const PIE_COLORS = ['#0EA5E9', '#F472B6', '#38BDF8', '#EC4899', '#7DD3FC', '#F9A8D4', '#0284C7', '#DB2777', '#BAE6FD', '#FBCFE8', '#94A3B8', '#64748B', '#CBD5E1'];
+export const PIE_COLORS = ['#163300', '#9FE870', '#F0631C', '#2F5711', '#FFC091', '#C8EFAB', '#6A7166', '#FFA05C', '#4F9A1F', '#DFE2DA', '#353A31', '#B3EC8C', '#C5CABE'];
 
 export function KpiCard({ label, value, hint, accent, icon }: { label: string; value: ReactNode; hint?: string; accent?: 'sky' | 'pink'; icon?: ReactNode }) {
   const noData = value === 'нет данных';
   return (
-    <div className="rounded-2xl border border-slate-200/70 bg-white p-4 shadow-sm shadow-slate-100" title={hint}>
+    <div className="rounded-[24px] bg-white p-5" title={hint}>
       <div className="flex items-start justify-between gap-2">
         <p className="text-[13px] font-medium text-slate-500">{label}</p>
         {icon && (
-          <span className={cn('flex h-8 w-8 items-center justify-center rounded-xl [&_svg]:h-4 [&_svg]:w-4', accent === 'pink' ? 'bg-pink-50 text-pink-500' : 'bg-sky-50 text-sky-500')}>
+          <span className={cn('flex h-10 w-10 items-center justify-center rounded-full [&_svg]:h-[18px] [&_svg]:w-[18px]', accent === 'pink' ? 'bg-pink-100 text-pink-600' : 'bg-lime text-forest')}>
             {icon}
           </span>
         )}
       </div>
-      <p className={cn('mt-2 font-bold tracking-tight', noData ? 'text-base text-slate-400' : 'text-[26px] text-ink')}>{value}</p>
+      <p className={cn('mt-2 font-display font-extrabold tracking-tight', noData ? 'text-base text-slate-400' : 'text-[34px] leading-none text-ink')}>{value}</p>
       {hint && <p className="mt-1 text-xs leading-snug text-slate-400">{hint}</p>}
     </div>
   );
@@ -40,7 +40,7 @@ export function PageTitle({ title, subtitle, action }: { title: string; subtitle
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-ink">{title}</h1>
+        <h1 className="text-[34px] font-extrabold leading-tight text-ink">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
       </div>
       {action}
@@ -48,7 +48,7 @@ export function PageTitle({ title, subtitle, action }: { title: string; subtitle
   );
 }
 
-const selCls = 'h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-ink outline-none focus:border-sky-400';
+const selCls = 'h-10 rounded-full border-2 border-slate-200 bg-white px-4 text-sm font-medium text-ink outline-none focus:border-forest';
 
 type SortKey = 'created' | 'deadline' | 'priority';
 const PRIO_ORDER: Record<Priority, number> = { critical: 0, high: 1, medium: 2, low: 3 };
@@ -129,7 +129,7 @@ export function TicketTable({
               <th className="px-4 py-3 font-semibold">Статус</th>
               <th className="px-4 py-3 font-semibold">Приоритет</th>
               <th className="px-4 py-3 font-semibold">Автор</th>
-              <th className="px-4 py-3 font-semibold">Исполнитель</th>
+              <th className="px-4 py-3 font-semibold">Работник</th>
               <th className="px-4 py-3 font-semibold">Срок</th>
               {extraColumn && <th className="px-4 py-3 font-semibold">{extraColumn.title}</th>}
             </tr>

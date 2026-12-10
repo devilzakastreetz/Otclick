@@ -18,8 +18,8 @@ export function AdminInbox() {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-[22px] font-semibold text-ink">Входящие заявки</h2>
-        <p className="text-sm text-slate-500">Рассмотрите, классифицируйте и назначьте исполнителя</p>
+        <h2 className="text-[30px] font-extrabold leading-tight text-ink">Входящие заявки</h2>
+        <p className="text-sm text-slate-500">Рассмотрите, классифицируйте и назначьте работниеля</p>
       </div>
       <div className="grid grid-cols-3 gap-2 text-center">
         <Mini value={hidden ? '••' : newCount} label="новых" />
@@ -31,7 +31,7 @@ export function AdminInbox() {
         onChange={setF}
         options={[
           { value: 'problem', label: 'Проблемы', count: tickets.filter((t) => t.type === 'problem' && ['Новая', 'На рассмотрении'].includes(t.status)).length },
-          { value: 'kaizen', label: 'Kaizen-инициативы', count: tickets.filter((t) => t.type === 'kaizen' && ['Новая', 'На рассмотрении'].includes(t.status)).length },
+          { value: 'kaizen', label: 'Идеи', count: tickets.filter((t) => t.type === 'kaizen' && ['Новая', 'На рассмотрении'].includes(t.status)).length },
         ]}
       />
       <div className="space-y-2.5">
@@ -48,7 +48,7 @@ export function AdminReview() {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-[22px] font-semibold text-ink">Проверка отчётов</h2>
+        <h2 className="text-[30px] font-extrabold leading-tight text-ink">Проверка отчётов</h2>
         <p className="text-sm text-slate-500">Примите работу или верните на доработку</p>
       </div>
       <div className="space-y-2.5">
@@ -68,7 +68,7 @@ export function AdminAll() {
   );
   return (
     <div className="space-y-4">
-      <h2 className="text-[22px] font-semibold text-ink">Все заявки</h2>
+      <h2 className="text-[30px] font-extrabold leading-tight text-ink">Все заявки</h2>
       <div className="relative">
         <Search className="absolute left-4 top-3.5 h-5 w-5 text-slate-400" />
         <input className={inputCls + ' pl-12'} placeholder="Поиск по номеру, названию, месту" value={q} onChange={(e) => setQ(e.target.value)} />

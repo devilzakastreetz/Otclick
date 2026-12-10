@@ -55,18 +55,18 @@ export function NewTicket({ initialType, onDone }: { initialType: TicketType; on
 
   return (
     <div className="space-y-5">
-      <h2 className="text-[22px] font-semibold text-ink">Новое обращение</h2>
-      <div className="grid grid-cols-2 gap-2 rounded-full bg-ice p-1.5">
+      <h1 className="poster text-[40px] text-ink">{isProblem ? 'Сообщить о неполадке' : 'Идея улучшения'}</h1>
+      <div className="grid grid-cols-2 gap-1 rounded-full bg-ice p-1">
         {([
-          ['problem', 'Проблема', <Wrench key="w" className="h-4 w-4" />],
-          ['kaizen', 'Kaizen-идея', <Lightbulb key="l" className="h-4 w-4" />],
+          ['problem', 'Неполадка', <Wrench key="w" className="h-4 w-4" />],
+          ['kaizen', 'Идея', <Lightbulb key="l" className="h-4 w-4" />],
         ] as const).map(([v, label, icon]) => (
           <button
             key={v}
             onClick={() => setType(v)}
             className={cn(
-              'inline-flex h-11 items-center justify-center gap-2 rounded-full text-sm font-semibold transition',
-              type === v ? (v === 'problem' ? 'bg-sky-500 text-white shadow' : 'bg-pink-500 text-white shadow') : 'text-slate-500',
+              'inline-flex h-11 items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-forest transition',
+              type === v ? 'bg-white shadow-sm' : 'hover:bg-white/50',
             )}
           >
             {icon} {label}
@@ -75,8 +75,8 @@ export function NewTicket({ initialType, onDone }: { initialType: TicketType; on
       </div>
       <p className="text-sm text-slate-500">
         {isProblem
-          ? 'Сообщите о неисправности или неудобстве: диспетчер назначит исполнителя и срок.'
-          : 'Предложите небольшое улучшение учебного процесса или кампуса — в духе Kaizen.'}
+          ? 'Сфотографируйте неполадку и укажите место — администратор назначит работника и срок.'
+          : 'Предложите небольшое улучшение для университета — маленькие шаги дают большой результат (Kaizen).'}
       </p>
 
       <Field label="Название" required>
@@ -94,7 +94,7 @@ export function NewTicket({ initialType, onDone }: { initialType: TicketType; on
           placeholder={isProblem ? 'Что случилось, как давно, кому мешает' : 'Какую проблему решает идея'} />
       </Field>
       <Field label="Место / аудитория" required={isProblem}>
-        <input className={inputCls} value={location} onChange={(e) => setLocation(e.target.value)} placeholder="ГУК, аудитория 305" />
+        <input className={inputCls} value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Главный корпус, аудитория 305" />
       </Field>
       {isProblem ? (
         <>
@@ -116,10 +116,10 @@ export function NewTicket({ initialType, onDone }: { initialType: TicketType; on
       )}
 
       {touched && missing.length > 0 && (
-        <p className="rounded-2xl bg-pink-50 px-4 py-3 text-sm text-pink-700">Заполните: {missing.join(', ')}.</p>
+        <p className="rounded-2xl bg-pink-50 px-4 py-3 text-sm font-medium text-pink-700">Заполните: {missing.join(', ')}.</p>
       )}
 
-      <Button variant={isProblem ? 'primary' : 'pink'} size="lg" className="w-full" loading={busy} icon={<Send className="h-5 w-5" />} onClick={submit}>
+      <Button size="lg" className="w-full" loading={busy} icon={<Send className="h-5 w-5" />} onClick={submit}>
         Отправить {isProblem ? 'заявку' : 'предложение'}
       </Button>
     </div>

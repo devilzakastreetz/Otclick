@@ -25,7 +25,7 @@ export function MyTickets() {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-[22px] font-semibold text-ink">Мои обращения и статусы</h2>
+        <h2 className="text-[30px] font-extrabold leading-tight text-ink">Мои заявки</h2>
         <p className="text-sm text-slate-500">Статусы обновляются в реальном времени</p>
       </div>
       <Segmented
@@ -35,11 +35,11 @@ export function MyTickets() {
           { value: 'all', label: 'Все', count: filters.all.length },
           { value: 'active', label: 'В работе', count: filters.active.length },
           { value: 'confirm', label: 'Ждут оценки', count: filters.confirm.length },
-          { value: 'kaizen', label: 'Kaizen', count: filters.kaizen.length },
+          { value: 'kaizen', label: 'Идеи', count: filters.kaizen.length },
           { value: 'done', label: 'Закрытые', count: filters.done.length },
         ]}
       />
-      <div className="space-y-2.5">
+      <div className="-mx-2">
         {list.map((t) => <TicketCard key={t.id} ticket={t} showDeadline />)}
         {!list.length && <Empty icon={<Inbox className="h-6 w-6" />} title="Здесь пока пусто" />}
       </div>

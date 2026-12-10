@@ -1,6 +1,6 @@
 -- =====================================================================
---  Otclick — цифровая система непрерывных улучшений (Kaizen)
---  КазНУ им. аль-Фараби · СРО № 4 «Менеджмент»
+--  Otclick — заявки о неполадках в университете (на основе Kaizen)
+--  Участники: Амиров Богдан, Кан Артур, Жанатай Ораз
 --
 --  Полный скрипт: таблицы, справочник переходов статусов (регламент),
 --  триггеры (номера, история, уведомления, валидация), RLS-политики,
@@ -181,16 +181,27 @@ create table if not exists public.admin_devices (
 );
 alter table public.admin_devices enable row level security;  -- политик нет: доступ только через функции ниже
 
+-- Realtime проверяет RLS без HTTP-заголовков (или с не-JSON значением): не падать, а вернуть null
+create or replace function public.request_headers() returns json
+language plpgsql stable set search_path = public as $$
+declare raw text := current_setting('request.headers', true);
+begin
+  if raw is null or btrim(raw) = '' then return null; end if;
+  return raw::json;
+exception when others then
+  return null;
+end $$;
+
 create or replace function public.request_device() returns text
 language sql stable set search_path = public as $$
-  select nullif(coalesce(current_setting('request.headers', true), '')::json->>'x-device-id', '');
+  select nullif(public.request_headers()->>'x-device-id', '');
 $$;
 
 create or replace function public.admin_device_ok() returns boolean
 language sql stable security definer set search_path = public as $$
   select case
     -- нет HTTP-заголовков (Realtime, SQL-консоль) — проверку выполняет следующий REST-запрос
-    when coalesce(current_setting('request.headers', true), '') = '' then true
+    when public.request_headers() is null then true
     else exists (select 1 from public.admin_devices d
                  where d.user_id = auth.uid() and d.device_id = public.request_device())
   end;
@@ -336,7 +347,7 @@ begin
   if public.is_seeding() then return new; end if;
   insert into public.ticket_history (ticket_id, actor_id, old_status, new_status, comment)
   values (new.id, new.author_id, null, new.status,
-          case when new.type = 'problem' then 'Заявка о проблеме создана' else 'Kaizen-предложение подано' end);
+          case when new.type = 'problem' then 'Заявка о проблеме создана' else 'Идея улучшения подана' end);
   for a in select id from public.profiles where role = 'admin' and id <> new.author_id loop
     perform public.notify(a.id, new.id, '#' || new.number || ' · Новая', new.title);
   end loop;
@@ -467,12 +478,13 @@ revoke execute on function public.tickets_before_update() from public, anon, aut
 revoke execute on function public.tickets_after_update() from public, anon, authenticated;
 revoke execute on function public.is_admin() from public, anon;
 grant execute on function public.is_admin() to authenticated;
+revoke execute on function public.request_headers() from public, anon;
 revoke execute on function public.request_device() from public, anon;
 revoke execute on function public.admin_device_ok() from public, anon;
 revoke execute on function public.claim_admin_device(text, text) from public, anon;
 revoke execute on function public.release_admin_device(text) from public, anon;
 revoke execute on function public.admin_device_info() from public, anon;
-grant execute on function public.request_device(), public.admin_device_ok(),public.claim_admin_device(text, text),
+grant execute on function public.request_headers(), public.request_device(), public.admin_device_ok(),public.claim_admin_device(text, text),
   public.release_admin_device(text), public.admin_device_info() to authenticated;
 
 -- ---------------------------------------------------------------------
@@ -564,10 +576,9 @@ select '00000000-0000-0000-0000-000000000000', u.id, 'authenticated', 'authentic
        '{"provider":"email","providers":["email"]}'::jsonb,
        jsonb_build_object('full_name', u.full_name), now(), now(), '', '', '', ''
 from (values
-  ('00000000-0000-4000-a000-000000000001'::uuid, 'sagynysh.rakhym@otclick.kz',  'Рахым Сағыныш',  'change-me-admin'),
-  ('00000000-0000-4000-a000-000000000004'::uuid, 'akshalova.anelya@otclick.kz', 'Акшалова Анеля', 'change-me-staff'),
-  ('00000000-0000-4000-a000-000000000002'::uuid, 'tolymkhan.assel@otclick.kz',  'Толымхан Асель', 'change-me-user1'),
-  ('00000000-0000-4000-a000-000000000003'::uuid, 'pukayeva.alina@otclick.kz',   'Пукаева Алина',  'change-me-user2')
+  ('00000000-0000-4000-a000-000000000001'::uuid, 'bogdan@otclick.kz', 'Амиров Богдан', 'change-me-1'),
+  ('00000000-0000-4000-a000-000000000004'::uuid, 'artur@otclick.kz',  'Кан Артур',     'change-me-2'),
+  ('00000000-0000-4000-a000-000000000002'::uuid, 'oraz@otclick.kz',   'Жанатай Ораз',  'change-me-3')
 ) as u(id, email, full_name, pw)
 on conflict (id) do nothing;
 
@@ -580,10 +591,9 @@ where u.id::text like '00000000-0000-4000-a000-00000000000%'
   and not exists (select 1 from auth.identities i where i.user_id = u.id and i.provider = 'email');
 
 insert into public.profiles (id, full_name, email, role, position, department) values
-  ('00000000-0000-4000-a000-000000000001', 'Рахым Сағыныш',  'sagynysh.rakhym@otclick.kz',  'admin', 'Диспетчер деканата',              'Деканат ВШЭБ'),
-  ('00000000-0000-4000-a000-000000000004', 'Акшалова Анеля', 'akshalova.anelya@otclick.kz', 'staff', 'Инженер технической службы',      'Техслужба'),
-  ('00000000-0000-4000-a000-000000000002', 'Толымхан Асель', 'tolymkhan.assel@otclick.kz',  'user',  'Студентка 3 курса, «Менеджмент»', 'ВШЭБ'),
-  ('00000000-0000-4000-a000-000000000003', 'Пукаева Алина',  'pukayeva.alina@otclick.kz',   'user',  'Студентка 3 курса, «Маркетинг»',  'ВШЭБ')
+  ('00000000-0000-4000-a000-000000000001', 'Амиров Богдан', 'bogdan@otclick.kz', 'admin', 'Администратор, диспетчер заявок', 'Деканат'),
+  ('00000000-0000-4000-a000-000000000004', 'Кан Артур',     'artur@otclick.kz',  'staff', 'Техник хозяйственной службы',     'Техслужба'),
+  ('00000000-0000-4000-a000-000000000002', 'Жанатай Ораз',  'oraz@otclick.kz',   'user',  'Студент',                         'Университет')
 on conflict (id) do update set full_name = excluded.full_name, email = excluded.email, role = excluded.role,
   position = excluded.position, department = excluded.department;
 
@@ -593,11 +603,11 @@ set kaizen.seeding = 'on';
 with ids as (
   select '00000000-0000-4000-a000-000000000001'::uuid as adm,
          '00000000-0000-4000-a000-000000000002'::uuid as stu,
-         '00000000-0000-4000-a000-000000000003'::uuid as tch,
+         '00000000-0000-4000-a000-000000000002'::uuid as tch,
          '00000000-0000-4000-a000-000000000004'::uuid as e1,
          '00000000-0000-4000-a000-000000000004'::uuid as e2,
          '00000000-0000-4000-a000-000000000004'::uuid as e3,
-         '00000000-0000-4000-a000-000000000003'::uuid as stu2
+         '00000000-0000-4000-a000-000000000002'::uuid as stu2
 )
 insert into public.tickets (number, type, title, category, description, location, solution, expected_effect, priority, status,
   author_id, assignee_id, deadline, photo_before_url, photo_after_url, report_comment, delay_reason,
@@ -614,13 +624,13 @@ select v.* from ids, lateral (values
 
   ('PRB-002','problem','Протекает потолок в коридоре библиотеки','Инфраструктура и ремонт',
    'После дождя с потолка капает вода прямо у читального зала, на полу лужа, рядом розетки.',
-   'Библиотека им. аль-Фараби, 2 этаж', null, null, 'critical', 'Назначен исполнитель',
+   'Библиотека, 2 этаж', null, null, 'critical', 'Назначен исполнитель',
    ids.stu2, ids.e2, now() - interval '1 day', '/demo/leak-before.svg', null, null, null,
    null, null, null, null, null, null, false,
    now() - interval '4 days', now() - interval '94 hours', now() - interval '91 hours', null, null, null),
 
   ('PRB-003','problem','Нет Wi-Fi в читальном зале','IT и цифровые сервисы',
-   'Сеть KazNU-WiFi видна, но не подключается: ошибка аутентификации у всех студентов.',
+   'Университетская Wi-Fi сеть видна, но не подключается: ошибка аутентификации у всех студентов.',
    'Библиотека, читальный зал № 1', null, null, 'medium', 'Закрыта',
    ids.stu, ids.e3, now() - interval '10 days', '/demo/wifi-before.svg', '/demo/wifi-after.svg',
    'Перезагружен контроллер точек доступа, обновлены сертификаты RADIUS.', null,
@@ -649,11 +659,11 @@ select v.* from ids, lateral (values
    null, null, null, null, null, null, false,
    now() - interval '1 day', now() - interval '22 hours', null, null, null, null),
 
-  ('PRB-007','problem','Не обновляется расписание в Univer','IT и цифровые сервисы',
-   'В системе Univer на неделю показывается старое расписание, переносы пар не отображаются.',
-   'Портал Univer (онлайн)', null, null, 'high', 'Выполнена',
+  ('PRB-007','problem','Не обновляется расписание на портале','IT и цифровые сервисы',
+   'На портале на неделю показывается старое расписание, переносы пар не отображаются.',
+   'Портал расписания (онлайн)', null, null, 'high', 'Выполнена',
    ids.stu, ids.e3, now() - interval '3 days', '/demo/generic-before.svg', '/demo/generic-after.svg',
-   'Исправлена синхронизация расписания с Univer, настроено автообновление каждые 15 минут.', null,
+   'Исправлена синхронизация расписания с порталом, настроено автообновление каждые 15 минут.', null,
    null, null, null, null, null, null, false,
    now() - interval '6 days', now() - interval '143 hours', now() - interval '142 hours', now() - interval '141 hours', now() - interval '96 hours', null),
 
@@ -683,16 +693,16 @@ select v.* from ids, lateral (values
   -- KAIZEN-ПРЕДЛОЖЕНИЯ ------------------------------------------------
   ('KZN-001','kaizen','QR-коды с расписанием на дверях аудиторий','Учебный процесс',
    'Студенты тратят время на поиск свободных аудиторий и актуального расписания.',
-   'ГУК, все этажи', 'Разместить на дверях аудиторий QR-коды, ведущие на актуальное расписание аудитории в Univer.',
+   'ГУК, все этажи', 'Разместить на дверях аудиторий QR-коды, ведущие на актуальное расписание аудитории на портале.',
    'Экономия 5–10 минут в день на студента, меньше опозданий и вопросов в деканат.', 'medium', 'На этапе внедрения',
    ids.stu, ids.e3, now() + interval '5 days', null, null, null, null,
-   'Высокая: расписание уже есть в Univer, нужны только ссылки и наклейки.', 'Принтер, ламинированные наклейки (120 шт.), ~25 000 ₸, 2 рабочих дня IT-отдела.',
+   'Высокая: расписание уже есть на портале, нужны только ссылки и наклейки.', 'Принтер, ламинированные наклейки (120 шт.), ~25 000 ₸, 2 рабочих дня IT-отдела.',
    'Порча наклеек; неактуальные ссылки при смене расписания.', 'Одобрено: пилот на 3 этаже ГУК, затем масштабирование.', null, null, false,
    now() - interval '10 days', now() - interval '235 hours', now() - interval '9 days', now() - interval '7 days', null, null),
 
   ('KZN-002','kaizen','Электронная очередь в деканат','Учебный процесс',
    'В дни сессии у деканата очередь 30–40 минут.',
-   'Деканат ВШЭБ', 'Запись на приём через Telegram-бота с выбором временного слота.',
+   'Деканат', 'Запись на приём через Telegram-бота с выбором временного слота.',
    'Сокращение ожидания до 5 минут, равномерная нагрузка на сотрудников.', 'medium', 'Новая',
    ids.tch, null, null, null, null, null, null,
    null, null, null, null, null, null, false,
@@ -700,7 +710,7 @@ select v.* from ids, lateral (values
 
   ('KZN-003','kaizen','Станции зарядки телефонов в библиотеке','Кампус и благоустройство',
    'В читальных залах мало розеток, студенты занимают места у стен.',
-   'Библиотека им. аль-Фараби', 'Установить 4 зарядные станции с USB-C/Lightning на столах.',
+   'Библиотека', 'Установить 4 зарядные станции с USB-C/Lightning на столах.',
    'Комфорт для 200+ студентов в день, свободные проходы.', 'low', 'Запланировано',
    ids.stu2, ids.e2, now() + interval '14 days', null, null, null, null,
    'Средняя: нужна закупка оборудования.', 'Закупка 4 станций (~180 000 ₸), монтаж — Хозотдел.', 'Кража кабелей; нагрузка на электросеть.', 'Одобрено в рамках бюджета на благоустройство.', null, null, false,
@@ -708,7 +718,7 @@ select v.* from ids, lateral (values
 
   ('KZN-004','kaizen','Раздельный сбор отходов на кампусе','Кампус и благоустройство',
    'Весь мусор на кампусе выбрасывается в общие урны.',
-   'Кампус КазНУ', 'Поставить контейнеры для пластика, бумаги и стекла у корпусов.',
+   'Кампус университета', 'Поставить контейнеры для пластика, бумаги и стекла у корпусов.',
    'До 30 % отходов на переработку, экологичный имидж университета.', 'medium', 'Закрыта',
    ids.stu2, ids.e2, now() - interval '12 days', null, '/demo/generic-after.svg', 'Установлено 12 контейнеров у 4 корпусов.', null,
    'Высокая.', 'Контейнеры от городского оператора бесплатно.', 'Неправильная сортировка в первые недели.', 'Одобрено.', null, null, false,
@@ -716,7 +726,7 @@ select v.* from ids, lateral (values
 
   ('KZN-005','kaizen','Бесплатная парковка для студентов на территории','Кампус и благоустройство',
    'Студентам негде оставить машину.',
-   'Кампус КазНУ', 'Выделить часть служебной парковки под студентов.',
+   'Кампус университета', 'Выделить часть служебной парковки под студентов.',
    'Удобство для студентов-автомобилистов.', 'low', 'Отклонено',
    ids.stu2, null, null, null, null, null, null,
    'Низкая.', 'Нет свободных площадей.', 'Конфликт с пожарными проездами.', null,
@@ -725,7 +735,7 @@ select v.* from ids, lateral (values
 
   ('KZN-006','kaizen','Онлайн-бронирование переговорных комнат','IT и цифровые сервисы',
    'Студенческие команды не могут заранее забронировать комнату для проектной работы.',
-   'Библиотека, 3 этаж', 'Календарь бронирования в Univer с QR-подтверждением.',
+   'Библиотека, 3 этаж', 'Календарь бронирования на портале с QR-подтверждением.',
    'Прозрачная загрузка комнат, +40 % использования.', 'medium', 'На рассмотрении',
    ids.stu, null, null, null, null, null, null,
    null, null, null, null, null, null, false,
@@ -743,7 +753,9 @@ select v.* from ids, lateral (values
        feasibility, resources, risks, admin_comment, rejection_reason, return_reason, is_repeat,
        created_at, first_reaction_at, assigned_at, accepted_at, completed_at, closed_at);
 
+alter table public.tickets disable trigger user;
 update public.tickets set updated_at = coalesce(closed_at, completed_at, accepted_at, assigned_at, first_reaction_at, created_at);
+alter table public.tickets enable trigger user;
 
 -- История статусов (аудит-лог) для демо-заявок
 create or replace function pg_temp.h(num text, actor uuid, o text, n text, cmt text, at timestamptz) returns void
@@ -756,23 +768,23 @@ do $$
 declare
   adm uuid := '00000000-0000-4000-a000-000000000001';
   stu uuid := '00000000-0000-4000-a000-000000000002';
-  tch uuid := '00000000-0000-4000-a000-000000000003';
+  tch uuid := '00000000-0000-4000-a000-000000000002';
   e1  uuid := '00000000-0000-4000-a000-000000000004';
   e2  uuid := '00000000-0000-4000-a000-000000000004';
   e3  uuid := '00000000-0000-4000-a000-000000000004';
-  s2  uuid := '00000000-0000-4000-a000-000000000003';
+  s2  uuid := '00000000-0000-4000-a000-000000000002';
 begin
   perform pg_temp.h('PRB-001', stu, null, 'Новая', 'Заявка о проблеме создана', now() - interval '2 days');
   perform pg_temp.h('PRB-001', adm, 'Новая', 'На рассмотрении', 'Приоритет: высокий', now() - interval '47 hours');
-  perform pg_temp.h('PRB-001', adm, 'На рассмотрении', 'Назначен исполнитель', 'Исполнитель: Акшалова Анеля', now() - interval '45 hours');
+  perform pg_temp.h('PRB-001', adm, 'На рассмотрении', 'Назначен исполнитель', 'Исполнитель: Кан Артур', now() - interval '45 hours');
   perform pg_temp.h('PRB-001', e1, 'Назначен исполнитель', 'Принята в работу', 'Диагностика: перегорела лампа', now() - interval '28 hours');
 
   perform pg_temp.h('PRB-002', s2, null, 'Новая', 'Заявка о проблеме создана', now() - interval '4 days');
   perform pg_temp.h('PRB-002', adm, 'Новая', 'На рассмотрении', 'Критично: рядом розетки', now() - interval '94 hours');
-  perform pg_temp.h('PRB-002', adm, 'На рассмотрении', 'Назначен исполнитель', 'Исполнитель: Акшалова Анеля', now() - interval '91 hours');
+  perform pg_temp.h('PRB-002', adm, 'На рассмотрении', 'Назначен исполнитель', 'Исполнитель: Кан Артур', now() - interval '91 hours');
 
   perform pg_temp.h('PRB-003', stu, null, 'Новая', 'Заявка о проблеме создана', now() - interval '12 days');
-  perform pg_temp.h('PRB-003', adm, 'Новая', 'Назначен исполнитель', 'Исполнитель: Акшалова Анеля', now() - interval '287 hours');
+  perform pg_temp.h('PRB-003', adm, 'Новая', 'Назначен исполнитель', 'Исполнитель: Кан Артур', now() - interval '287 hours');
   perform pg_temp.h('PRB-003', e3, 'Назначен исполнитель', 'Принята в работу', null, now() - interval '286 hours');
   perform pg_temp.h('PRB-003', e3, 'Принята в работу', 'На проверке', 'Перезагружен контроллер, обновлены сертификаты', now() - interval '264 hours');
   perform pg_temp.h('PRB-003', adm, 'На проверке', 'Выполнена', 'Отчёт принят', now() - interval '262 hours');
@@ -780,7 +792,7 @@ begin
 
   perform pg_temp.h('PRB-004', tch, null, 'Новая', 'Заявка о проблеме создана', now() - interval '3 days');
   perform pg_temp.h('PRB-004', adm, 'Новая', 'На рассмотрении', null, now() - interval '68 hours');
-  perform pg_temp.h('PRB-004', adm, 'На рассмотрении', 'Назначен исполнитель', 'Исполнитель: Акшалова Анеля', now() - interval '67 hours');
+  perform pg_temp.h('PRB-004', adm, 'На рассмотрении', 'Назначен исполнитель', 'Исполнитель: Кан Артур', now() - interval '67 hours');
   perform pg_temp.h('PRB-004', e2, 'Назначен исполнитель', 'Принята в работу', null, now() - interval '48 hours');
   perform pg_temp.h('PRB-004', e2, 'Принята в работу', 'На проверке', 'Заменены 6 стульев, 2 отремонтированы', now() - interval '5 hours');
 
@@ -791,13 +803,13 @@ begin
 
   perform pg_temp.h('PRB-007', stu, null, 'Новая', 'Заявка о проблеме создана', now() - interval '6 days');
   perform pg_temp.h('PRB-007', adm, 'Новая', 'На рассмотрении', null, now() - interval '143 hours');
-  perform pg_temp.h('PRB-007', adm, 'На рассмотрении', 'Назначен исполнитель', 'Исполнитель: Акшалова Анеля', now() - interval '142 hours');
+  perform pg_temp.h('PRB-007', adm, 'На рассмотрении', 'Назначен исполнитель', 'Исполнитель: Кан Артур', now() - interval '142 hours');
   perform pg_temp.h('PRB-007', e3, 'Назначен исполнитель', 'Принята в работу', null, now() - interval '141 hours');
   perform pg_temp.h('PRB-007', e3, 'Принята в работу', 'На проверке', 'Исправлена синхронизация', now() - interval '100 hours');
   perform pg_temp.h('PRB-007', adm, 'На проверке', 'Выполнена', 'Отчёт принят, ждём подтверждения автора', now() - interval '96 hours');
 
   perform pg_temp.h('PRB-008', tch, null, 'Новая', 'Заявка о проблеме создана', now() - interval '45 days');
-  perform pg_temp.h('PRB-008', adm, 'Новая', 'Назначен исполнитель', 'Исполнитель: Акшалова Анеля', now() - interval '1074 hours');
+  perform pg_temp.h('PRB-008', adm, 'Новая', 'Назначен исполнитель', 'Исполнитель: Кан Артур', now() - interval '1074 hours');
   perform pg_temp.h('PRB-008', e1, 'Назначен исполнитель', 'Принята в работу', null, now() - interval '1056 hours');
   perform pg_temp.h('PRB-008', e1, 'Принята в работу', 'На проверке', 'Заменён кабель', now() - interval '41 days');
   perform pg_temp.h('PRB-008', adm, 'На проверке', 'Выполнена', null, now() - interval '40 days');
@@ -805,7 +817,7 @@ begin
 
   perform pg_temp.h('PRB-009', stu, null, 'Новая', 'Заявка о проблеме создана', now() - interval '8 days');
   perform pg_temp.h('PRB-009', adm, 'Новая', 'На рассмотрении', null, now() - interval '190 hours');
-  perform pg_temp.h('PRB-009', adm, 'На рассмотрении', 'Назначен исполнитель', 'Исполнитель: Акшалова Анеля', now() - interval '188 hours');
+  perform pg_temp.h('PRB-009', adm, 'На рассмотрении', 'Назначен исполнитель', 'Исполнитель: Кан Артур', now() - interval '188 hours');
   perform pg_temp.h('PRB-009', e2, 'Назначен исполнитель', 'Принята в работу', null, now() - interval '168 hours');
   perform pg_temp.h('PRB-009', e2, 'Принята в работу', 'На проверке', 'Отрегулирована фурнитура', now() - interval '6 days');
   perform pg_temp.h('PRB-009', adm, 'На проверке', 'Выполнена', null, now() - interval '5 days');
@@ -814,20 +826,20 @@ begin
   perform pg_temp.h('PRB-010', tch, null, 'Новая', 'Заявка о проблеме создана', now() - interval '1 day');
   perform pg_temp.h('PRB-010', adm, 'Новая', 'Назначен исполнитель', 'Срочно: защита дипломов', now() - interval '22 hours');
 
-  perform pg_temp.h('KZN-001', stu, null, 'Новая', 'Kaizen-предложение подано', now() - interval '10 days');
+  perform pg_temp.h('KZN-001', stu, null, 'Новая', 'Идея улучшения подана', now() - interval '10 days');
   perform pg_temp.h('KZN-001', adm, 'Новая', 'На рассмотрении', null, now() - interval '235 hours');
   perform pg_temp.h('KZN-001', adm, 'На рассмотрении', 'Одобрено', 'Пилот на 3 этаже ГУК', now() - interval '9 days');
   perform pg_temp.h('KZN-001', e3, 'Одобрено', 'Запланировано', 'План: печать и наклейка за 2 дня', now() - interval '8 days');
   perform pg_temp.h('KZN-001', e3, 'Запланировано', 'На этапе внедрения', null, now() - interval '7 days');
 
-  perform pg_temp.h('KZN-002', tch, null, 'Новая', 'Kaizen-предложение подано', now() - interval '5 hours');
+  perform pg_temp.h('KZN-002', tch, null, 'Новая', 'Идея улучшения подана', now() - interval '5 hours');
 
-  perform pg_temp.h('KZN-003', s2, null, 'Новая', 'Kaizen-предложение подано', now() - interval '7 days');
+  perform pg_temp.h('KZN-003', s2, null, 'Новая', 'Идея улучшения подана', now() - interval '7 days');
   perform pg_temp.h('KZN-003', adm, 'Новая', 'На рассмотрении', null, now() - interval '6 days');
   perform pg_temp.h('KZN-003', adm, 'На рассмотрении', 'Одобрено', 'В рамках бюджета', now() - interval '5 days');
   perform pg_temp.h('KZN-003', e2, 'Одобрено', 'Запланировано', 'Закупка через 2 недели', now() - interval '4 days');
 
-  perform pg_temp.h('KZN-004', s2, null, 'Новая', 'Kaizen-предложение подано', now() - interval '30 days');
+  perform pg_temp.h('KZN-004', s2, null, 'Новая', 'Идея улучшения подана', now() - interval '30 days');
   perform pg_temp.h('KZN-004', adm, 'Новая', 'Одобрено', null, now() - interval '28 days');
   perform pg_temp.h('KZN-004', e2, 'Одобрено', 'Запланировано', null, now() - interval '27 days');
   perform pg_temp.h('KZN-004', e2, 'Запланировано', 'На этапе внедрения', null, now() - interval '26 days');
@@ -835,14 +847,14 @@ begin
   perform pg_temp.h('KZN-004', adm, 'На проверке', 'Внедрено', null, now() - interval '10 days');
   perform pg_temp.h('KZN-004', s2, 'Внедрено', 'Закрыта', 'Оценка: 5/5', now() - interval '8 days');
 
-  perform pg_temp.h('KZN-005', s2, null, 'Новая', 'Kaizen-предложение подано', now() - interval '15 days');
+  perform pg_temp.h('KZN-005', s2, null, 'Новая', 'Идея улучшения подана', now() - interval '15 days');
   perform pg_temp.h('KZN-005', adm, 'Новая', 'На рассмотрении', null, now() - interval '14 days');
   perform pg_temp.h('KZN-005', adm, 'На рассмотрении', 'Отклонено', 'Нет свободных площадей, пожарные проезды', now() - interval '13 days');
 
-  perform pg_temp.h('KZN-006', stu, null, 'Новая', 'Kaizen-предложение подано', now() - interval '2 days');
+  perform pg_temp.h('KZN-006', stu, null, 'Новая', 'Идея улучшения подана', now() - interval '2 days');
   perform pg_temp.h('KZN-006', adm, 'Новая', 'На рассмотрении', 'Оцениваем с IT-отделом', now() - interval '42 hours');
 
-  perform pg_temp.h('KZN-007', stu, null, 'Новая', 'Kaizen-предложение подано', now() - interval '20 days');
+  perform pg_temp.h('KZN-007', stu, null, 'Новая', 'Идея улучшения подана', now() - interval '20 days');
   perform pg_temp.h('KZN-007', adm, 'Новая', 'На рассмотрении', null, now() - interval '19 days');
   perform pg_temp.h('KZN-007', adm, 'На рассмотрении', 'Одобрено', 'Пилот 5S', now() - interval '18 days');
   perform pg_temp.h('KZN-007', e1, 'Одобрено', 'Запланировано', null, now() - interval '17 days');
@@ -882,9 +894,9 @@ select setval('public.prb_seq', 10);
 select setval('public.kzn_seq', 7);
 
 -- Готово. Аккаунты команды:
---   sagynysh.rakhym@otclick.kz  — Рахым Сағыныш, Администратор
---   akshalova.anelya@otclick.kz — Акшалова Анеля, Персонал
---   tolymkhan.assel@otclick.kz  — Толымхан Асель, Пользователь
---   pukayeva.alina@otclick.kz   — Пукаева Алина, Пользователь
--- Админ-панель привязывается к первому устройству, с которого войдёт администратор.
+--   bogdan@otclick.kz — Амиров Богдан, Администратор (логин bogdan)
+--   artur@otclick.kz  — Кан Артур, Персонал (логин artur)
+--   oraz@otclick.kz   — Жанатай Ораз, Пользователь (логин oraz)
+-- Пароли задаются отдельно (в файле — заглушки change-me-…).
+-- Админ-панель привязывается к первому компьютеру, с которого войдёт администратор.
 -- Сброс привязки: delete from public.admin_devices;

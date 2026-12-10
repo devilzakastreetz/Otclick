@@ -18,7 +18,7 @@ import type { Feedback, Ticket } from '../lib/types';
 import { C, PIE_COLORS } from './common';
 
 const tooltipStyle = {
-  contentStyle: { borderRadius: 12, border: '1px solid #E2E8F0', boxShadow: '0 8px 24px rgba(15,23,42,.08)', fontSize: 13 },
+  contentStyle: { borderRadius: 12, border: '1px solid #DFE2DA', boxShadow: '0 8px 24px rgba(22,51,0,.10)', fontSize: 13 },
   cursor: { fill: 'rgba(14,165,233,0.06)' },
 };
 
@@ -38,8 +38,8 @@ export function CategoryChart({ tickets, height = 300 }: { tickets: Ticket[]; he
             <YAxis type="category" dataKey="short" width={140} tick={{ fontSize: 12, fill: C.ink }} axisLine={false} tickLine={false} />
             <Tooltip {...tooltipStyle} />
             <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
-            <Bar dataKey="problems" name="Проблемы" stackId="a" fill={C.sky} radius={[0, 0, 0, 0]} />
-            <Bar dataKey="kaizen" name="Kaizen" stackId="a" fill={C.pinkLight} radius={[0, 6, 6, 0]} />
+            <Bar dataKey="problems" name="Неполадки" stackId="a" fill={C.sky} radius={[0, 0, 0, 0]} />
+            <Bar dataKey="kaizen" name="Идеи" stackId="a" fill={C.pinkLight} radius={[0, 6, 6, 0]} />
           </BarChart>
         </ResponsiveContainer>
       ) : (
@@ -133,7 +133,7 @@ export function WorkloadChart({ rows, height = 260 }: { rows: StaffLoad[]; heigh
             <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
             <Bar dataKey="active" name="В работе" fill={C.sky} radius={[6, 6, 0, 0]} />
             <Bar dataKey="review" name="На проверке" fill={C.pinkLight} radius={[6, 6, 0, 0]} />
-            <Bar dataKey="done" name="Выполнено" fill="#BAE6FD" radius={[6, 6, 0, 0]} />
+            <Bar dataKey="done" name="Выполнено" fill="#C8EFAB" radius={[6, 6, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       ) : (

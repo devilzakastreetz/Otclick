@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import { AlertTriangle, Check, Hourglass, Lightbulb, MapPin, Repeat2, TriangleAlert, Wrench, X, ZoomIn } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Check, Hourglass, Lightbulb, MapPin, Repeat2, TriangleAlert, Wrench, X, ZoomIn } from 'lucide-react';
 import { useData } from '../context/DataContext';
-import { TYPE_LABEL } from '../lib/constants';
-import type { Ticket } from '../lib/types';
+import { useAuth } from '../context/AuthContext';
+import { TYPE_LABEL, wording } from '../lib/constants';
+import type { HistoryEntry, Profile, Status, Ticket } from '../lib/types';
 import { cn, deadlineLabel, formatDateTime, formatLong, photoUrl } from '../lib/utils';
 import { flowFor } from '../lib/workflow';
 import { TicketActions } from './TicketActions';
@@ -12,6 +13,105 @@ export function TypeIcon({ type, className }: { type: Ticket['type']; className?
   return type === 'problem' ? <Wrench className={className} /> : <Lightbulb className={className} />;
 }
 
+/* ----------------------------- Ход работ ------------------------------ */
+function stepText(s: Status, current: boolean, mine: boolean, assignee: Profile | null | undefined): string {
+  switch (s) {
+    case 'Новая': return mine ? 'Вы отправили заявку' : 'Заявка отправлена';
+    case 'На рассмотрении': return 'Администратор рассматривает заявку';
+    case 'Назначен исполнитель': return assignee ? `Назначен работник: ${assignee.full_name}` : 'Администратор назначает работника';
+    case 'Принята в работу': return 'Работник устраняет неполадку';
+    case 'На проверке': return 'Отчёт работника на проверке';
+    case 'Выполнена': return current && mine ? 'Готово — оцените результат' : 'Неполадка устранена';
+    case 'Закрыта': return 'Заявка закрыта';
+    case 'Одобрено': return 'Идея одобрена';
+    case 'Запланировано': return 'Внедрение запланировано';
+    case 'На этапе внедрения': return 'Идея внедряется';
+    case 'Внедрено': return current && mine ? 'Идея внедрена — оцените результат' : 'Идея внедрена';
+    case 'Отклонено': return 'Заявка отклонена';
+    case 'Возвращена на доработку': return 'Возвращена на доработку';
+    default: return s;
+  }
+}
+
+type StepState = 'done' | 'current' | 'todo' | 'alert';
+interface Step { status: Status; state: StepState; event?: HistoryEntry }
+
+function buildSteps(t: Ticket, events: HistoryEntry[]): Step[] {
+  const flow = flowFor(t.type);
+  const lastEvent = (s: Status) => [...events].reverse().find((e) => e.new_status === s);
+  const special = t.status === 'Возвращена на доработку' || t.status === 'Отклонено';
+
+  if (!special) {
+    const cur = flow.indexOf(t.status);
+    return flow.map((s, i) => ({
+      status: s,
+      state: i < cur || (i === cur && s === 'Закрыта') ? 'done' : i === cur ? 'current' : 'todo',
+      event: i <= cur ? lastEvent(s) : undefined,
+    }));
+  }
+  // Возврат / отклонение: пройденные шаги, затем отметка о возврате, затем оставшиеся
+  const reached = events.filter((e) => e.new_status !== t.status).map((e) => flow.indexOf(e.new_status)).filter((i) => i >= 0);
+  const upTo = reached.length ? Math.max(...reached) : 0;
+  const steps: Step[] = flow.slice(0, upTo + 1).map((s) => ({ status: s, state: 'done', event: lastEvent(s) }));
+  steps.push({ status: t.status, state: 'alert', event: lastEvent(t.status) });
+  if (t.status === 'Возвращена на доработку') {
+    const restart = flow.indexOf(t.type === 'problem' ? 'Принята в работу' : 'На этапе внедрения');
+    flow.slice(restart).forEach((s) => steps.push({ status: s, state: 'todo' }));
+  }
+  return steps;
+}
+
+function Timeline({ t }: { t: Ticket }) {
+  const { profileById, history } = useData();
+  const { profile } = useAuth();
+  const events = history.filter((h) => h.ticket_id === t.id).sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const assignee = t.assignee_id ? profileById.get(t.assignee_id) : null;
+  const steps = buildSteps(t, events);
+  const mine = profile?.id === t.author_id;
+
+  return (
+    <ol className="py-2">
+      {steps.map((st, i) => {
+        const last = i === steps.length - 1;
+        return (
+          <li key={`${st.status}-${i}`} className="relative flex gap-5 pb-7 last:pb-0">
+            {!last && <span className="absolute left-[11px] top-8 h-[calc(100%-2.25rem)] w-0.5 rounded-full bg-slate-200" />}
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center">
+              {st.state === 'done' && <Check className="h-6 w-6 text-forest-soft" strokeWidth={2.5} />}
+              {st.state === 'current' && <span className="pulse-dot h-4 w-4 rounded-full bg-lime" />}
+              {st.state === 'alert' && <span className="h-4 w-4 rounded-full bg-rose-500" />}
+              {st.state === 'todo' && <span className="h-5 w-5 rounded-full border-2 border-slate-300" />}
+            </span>
+            <span className="-mt-0.5 min-w-0 flex-1">
+              {st.state === 'done' && st.event && (
+                <span className="block text-[15px] font-medium text-forest-soft">{formatLong(st.event.created_at)}</span>
+              )}
+              <span
+                className={cn(
+                  'block text-[17px] leading-snug',
+                  st.state === 'done' && 'text-slate-600',
+                  st.state === 'current' && 'font-bold text-ink',
+                  st.state === 'alert' && 'font-bold text-rose-700',
+                  st.state === 'todo' && 'text-slate-400',
+                )}
+              >
+                {stepText(st.status, st.state === 'current', mine, assignee)}
+              </span>
+              {(st.state === 'current' || st.state === 'alert') && st.event && (
+                <span className="mt-0.5 block text-sm text-slate-500">{formatDateTime(st.event.created_at)}</span>
+              )}
+              {st.event?.comment && st.state !== 'todo' && (
+                <span className="mt-1 block text-sm text-slate-500">{wording(st.event.comment)}</span>
+              )}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/* ------------------------------- Детали ------------------------------- */
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="border-b border-slate-100 py-3.5 last:border-0">
@@ -21,38 +121,13 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Progress({ t }: { t: Ticket }) {
-  const flow = flowFor(t.type);
-  const special = t.status === 'Возвращена на доработку' || t.status === 'Отклонено';
-  const idx = flow.indexOf(t.status);
-  return (
-    <div>
-      <div className="flex items-center gap-1">
-        {flow.map((s, i) => (
-          <div
-            key={s}
-            title={s}
-            className={cn(
-              'h-1.5 flex-1 rounded-full',
-              special ? (t.status === 'Отклонено' && i < 3 ? 'bg-rose-300' : 'bg-slate-200') : i <= idx ? 'bg-gradient-to-r from-sky-400 to-pink-400' : 'bg-slate-200',
-            )}
-          />
-        ))}
-      </div>
-      <p className="mt-1.5 text-xs text-slate-500">
-        {special ? `Статус: ${t.status}` : `Этап ${idx + 1} из ${flow.length}: ${t.status}`}
-      </p>
-    </div>
-  );
-}
-
 function Photo({ src, label }: { src: string; label: string }) {
   const [zoom, setZoom] = useState(false);
   return (
     <>
-      <button onClick={() => setZoom(true)} className="group relative overflow-hidden rounded-2xl bg-slate-100 text-left">
+      <button onClick={() => setZoom(true)} className="group relative overflow-hidden rounded-3xl bg-slate-100 text-left">
         <img src={photoUrl(src)} alt={label} className="aspect-[4/3] w-full object-cover" />
-        <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-xs font-semibold text-ink">{label}</span>
+        <span className="absolute left-2.5 top-2.5 rounded-full bg-white px-2.5 py-0.5 text-xs font-bold text-forest">{label}</span>
         <ZoomIn className="absolute bottom-2 right-2 h-5 w-5 text-white opacity-0 drop-shadow transition group-hover:opacity-100" />
       </button>
       {zoom && (
@@ -67,7 +142,7 @@ function Photo({ src, label }: { src: string; label: string }) {
   );
 }
 
-export function TicketDetail({ ticket: t, onClose }: { ticket: Ticket; onClose?: () => void }) {
+function Details({ t }: { t: Ticket }) {
   const { profileById, history, feedback } = useData();
   const author = profileById.get(t.author_id);
   const assignee = t.assignee_id ? profileById.get(t.assignee_id) : null;
@@ -76,54 +151,21 @@ export function TicketDetail({ ticket: t, onClose }: { ticket: Ticket; onClose?:
   const dl = deadlineLabel(t.deadline, t.completed_at);
 
   return (
-    <div className="pb-6">
-      {onClose && (
-        <button onClick={onClose} className="-ml-2 mb-4 rounded-full p-2 text-slate-600 hover:bg-slate-100" aria-label="Закрыть">
-          <X className="h-7 w-7" strokeWidth={1.75} />
-        </button>
-      )}
-
-      <div className={cn('mb-5 flex h-20 w-20 items-center justify-center rounded-full', t.type === 'problem' ? 'bg-sky-50 text-sky-600' : 'bg-pink-50 text-pink-500')}>
-        <TypeIcon type={t.type} className="h-8 w-8" />
-      </div>
-
-      <p className="mb-1 text-sm font-semibold tracking-wide text-slate-400">#{t.number}</p>
-      <h2 className="text-[26px] font-bold leading-tight tracking-tight text-ink">{t.title}</h2>
-      <p className="mt-3 text-[15px] text-slate-600">{formatLong(t.created_at)}</p>
-
-      <div className="mt-4 flex flex-wrap gap-2">
-        <StatusBadge status={t.status} className="px-2.5 py-1 text-sm" />
+    <div>
+      <div className="flex flex-wrap gap-2">
         <Chip className="px-2.5 py-1 text-sm">{TYPE_LABEL[t.type]}</Chip>
         <PriorityBadge priority={t.priority} />
-        {t.is_repeat && (
-          <Chip className="bg-amber-50 text-amber-700"><Repeat2 className="h-3 w-3" /> Повторное</Chip>
-        )}
-      </div>
-
-      <div className="mt-5"><Progress t={t} /></div>
-
-      {t.status === 'Отклонено' && t.rejection_reason && (
-        <Callout tone="bad" icon={<TriangleAlert className="h-5 w-5" />} title="Причина отклонения">{t.rejection_reason}</Callout>
-      )}
-      {t.status === 'Возвращена на доработку' && t.return_reason && (
-        <Callout tone="warn" icon={<AlertTriangle className="h-5 w-5" />} title="Возвращена на доработку">{t.return_reason}</Callout>
-      )}
-      {t.delay_reason && !['Закрыта', 'Выполнена', 'Внедрено'].includes(t.status) && (
-        <Callout tone="warn" icon={<Hourglass className="h-5 w-5" />} title="Причина задержки">{t.delay_reason}</Callout>
-      )}
-
-      <div className="mt-6">
-        <TicketActions ticket={t} />
+        {t.is_repeat && <Chip className="bg-amber-50 text-amber-800"><Repeat2 className="h-3 w-3" /> Повторное обращение</Chip>}
       </div>
 
       {(t.photo_before_url || t.photo_after_url) && (
-        <div className="mt-6 grid grid-cols-2 gap-3">
+        <div className="mt-4 grid grid-cols-2 gap-3">
           {t.photo_before_url && <Photo src={t.photo_before_url} label="До" />}
           {t.photo_after_url && <Photo src={t.photo_after_url} label="После" />}
         </div>
       )}
 
-      <div className="mt-4">
+      <div className="mt-3">
         <Row label="Описание">{t.description}</Row>
         {t.solution && <Row label={t.type === 'kaizen' ? 'Способ решения' : 'Предлагаемое решение'}>{t.solution}</Row>}
         {t.expected_effect && <Row label="Ожидаемый эффект">{t.expected_effect}</Row>}
@@ -135,15 +177,15 @@ export function TicketDetail({ ticket: t, onClose }: { ticket: Ticket; onClose?:
         <Row label="Категория">{t.category}</Row>
         <Row label="Автор">
           <span className="flex items-center gap-2">
-            <Avatar profile={author} size={26} />
+            <Avatar profile={author} size={28} />
             {author?.full_name ?? '—'}
             <span className="text-sm font-normal text-slate-400">{author?.position}</span>
           </span>
         </Row>
-        <Row label="Исполнитель">
+        <Row label="Работник">
           {assignee ? (
             <span className="flex items-center gap-2">
-              <Avatar profile={assignee} size={26} />
+              <Avatar profile={assignee} size={28} />
               {assignee.full_name}
               <span className="text-sm font-normal text-slate-400">{assignee.department}</span>
             </span>
@@ -152,9 +194,9 @@ export function TicketDetail({ ticket: t, onClose }: { ticket: Ticket; onClose?:
           )}
         </Row>
         {t.deadline && (
-          <Row label="Срок исполнения">
+          <Row label="Срок устранения">
             {formatDateTime(t.deadline)}{' '}
-            <span className={cn('ml-1 text-sm', dl.tone === 'bad' && 'text-rose-600', dl.tone === 'warn' && 'text-amber-600', dl.tone === 'ok' && 'text-emerald-600')}>
+            <span className={cn('ml-1 text-sm', dl.tone === 'bad' && 'text-rose-600', dl.tone === 'warn' && 'text-amber-700', dl.tone === 'ok' && 'text-forest-soft')}>
               · {dl.text}
             </span>
           </Row>
@@ -170,36 +212,32 @@ export function TicketDetail({ ticket: t, onClose }: { ticket: Ticket; onClose?:
             </dl>
           </div>
         )}
-        {t.report_comment && <Row label="Отчёт исполнителя">{t.report_comment}</Row>}
+        {t.report_comment && <Row label="Отчёт работника">{t.report_comment}</Row>}
       </div>
 
       {fb.map((f) => (
-        <div key={f.id} className="mt-3 rounded-2xl border border-pink-100 bg-pink-50/50 p-4">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold text-ink">Оценка автора</p>
-            <StarRating value={f.rating} size={18} />
+        <div key={f.id} className="mt-3 rounded-3xl bg-forest p-5 text-white">
+          <div className="flex items-center justify-between gap-3">
+            <p className="font-semibold">Оценка студента</p>
+            <StarRating value={f.rating} size={20} />
           </div>
-          {f.comment && <p className="mt-1.5 text-sm text-slate-600">«{f.comment}»</p>}
+          {f.comment && <p className="mt-2 text-[15px] text-white/85">«{f.comment}»</p>}
         </div>
       ))}
 
-      <h3 className="mb-3 mt-7 text-lg font-semibold text-ink">История изменений</h3>
-      <ol className="relative ml-2 border-l-2 border-slate-100">
-        {events.map((h, i) => {
+      <h3 className="mb-3 mt-7 text-lg font-bold text-ink">Журнал изменений</h3>
+      <ol className="space-y-3">
+        {events.map((h) => {
           const actor = h.actor_id ? profileById.get(h.actor_id) : null;
-          const last = i === events.length - 1;
           return (
-            <li key={h.id} className="mb-5 ml-5 last:mb-0">
-              <span className={cn('absolute -left-[9px] flex h-4 w-4 items-center justify-center rounded-full ring-4 ring-white', last ? 'bg-pink-500' : 'bg-sky-400')}>
-                {!last && <Check className="h-2.5 w-2.5 text-white" strokeWidth={3} />}
-              </span>
+            <li key={h.id} className="rounded-2xl bg-ice px-4 py-3">
               <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge status={h.new_status} />
-                <span className="text-xs text-slate-400">{formatDateTime(h.created_at)}</span>
+                <span className="text-xs text-slate-500">{formatDateTime(h.created_at)}</span>
               </div>
               <p className="mt-1 text-sm text-slate-600">
                 {actor?.full_name ?? 'Система'}
-                {h.comment && <span className="text-slate-500"> — {h.comment}</span>}
+                {h.comment && <span className="text-slate-500"> — {wording(h.comment)}</span>}
               </p>
             </li>
           );
@@ -230,7 +268,71 @@ function Callout({ tone, icon, title, children }: { tone: 'warn' | 'bad'; icon: 
   );
 }
 
-/** Полноэкранный лист с карточкой заявки (мобильный вид, как в референсе) */
+/* ------------------------------ Карточка ------------------------------ */
+export function TicketDetail({ ticket: t, onClose }: { ticket: Ticket; onClose?: () => void }) {
+  const [tab, setTab] = useState<'updates' | 'details'>('updates');
+
+  return (
+    <div className="pb-8">
+      {/* Серая шапка, как на референсе */}
+      <div className="-mx-6 bg-ice px-6 pb-7 pt-5">
+        <div className="flex items-center justify-between">
+          {onClose ? (
+            <button onClick={onClose} className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-200/70 text-forest transition hover:bg-slate-200" aria-label="Назад">
+              <ArrowLeft className="h-6 w-6" />
+            </button>
+          ) : <span />}
+          <span className="rounded-full bg-white px-3 py-1 text-sm font-bold text-forest">#{t.number}</span>
+        </div>
+        <div className="mt-2 flex flex-col items-center text-center">
+          <span className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-slate-300 bg-white/60 text-forest">
+            <TypeIcon type={t.type} className="h-9 w-9" />
+          </span>
+          <p className="mt-3 text-[15px] text-slate-500">{t.type === 'problem' ? 'Неполадка' : 'Идея улучшения'} · {formatDateTime(t.created_at)}</p>
+          <h2 className="mt-1 text-[28px] font-extrabold leading-tight text-ink">{t.title}</h2>
+          {t.location && (
+            <p className="mt-1 inline-flex items-center gap-1 text-[15px] text-slate-600"><MapPin className="h-4 w-4 text-pink-500" />{t.location}</p>
+          )}
+          <span className="mt-4 inline-flex items-center gap-2 rounded-full border-2 border-slate-200 bg-white py-1 pl-1 pr-4">
+            <StatusBadge status={t.status} className="py-1 text-sm" />
+            <span className="text-sm font-semibold text-forest">текущий статус</span>
+          </span>
+        </div>
+      </div>
+
+      {/* Переключатель «Ход работ / Детали» */}
+      <div className="mt-5 flex rounded-full bg-ice p-1">
+        {(['updates', 'details'] as const).map((k) => (
+          <button
+            key={k}
+            onClick={() => setTab(k)}
+            className={cn('h-12 flex-1 rounded-full text-[16px] font-semibold text-forest transition', tab === k ? 'bg-white shadow-sm' : 'hover:bg-white/50')}
+          >
+            {k === 'updates' ? 'Ход работ' : 'Детали'}
+          </button>
+        ))}
+      </div>
+
+      {t.status === 'Отклонено' && t.rejection_reason && (
+        <Callout tone="bad" icon={<TriangleAlert className="h-5 w-5" />} title="Причина отклонения">{t.rejection_reason}</Callout>
+      )}
+      {t.status === 'Возвращена на доработку' && t.return_reason && (
+        <Callout tone="warn" icon={<AlertTriangle className="h-5 w-5" />} title="Что нужно доделать">{t.return_reason}</Callout>
+      )}
+      {t.delay_reason && !['Закрыта', 'Выполнена', 'Внедрено'].includes(t.status) && (
+        <Callout tone="warn" icon={<Hourglass className="h-5 w-5" />} title="Причина задержки">{t.delay_reason}</Callout>
+      )}
+
+      <div className="mt-6">{tab === 'updates' ? <Timeline t={t} /> : <Details t={t} />}</div>
+
+      <div className="mt-8">
+        <TicketActions ticket={t} />
+      </div>
+    </div>
+  );
+}
+
+/** Полноэкранная карточка заявки (мобильный вид) */
 export function TicketSheet() {
   const { openTicketId, openTicket, ticketById } = useData();
   const t = openTicketId ? ticketById.get(openTicketId) : null;
@@ -239,7 +341,7 @@ export function TicketSheet() {
     <div className="fixed inset-0 z-40 flex justify-center bg-ink/40" onClick={() => openTicket(null)}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="sheet-in mt-[max(env(safe-area-inset-top),2.5rem)] w-full max-w-[480px] overflow-y-auto rounded-t-[28px] bg-white px-6 pt-5"
+        className="sheet-in w-full max-w-[480px] overflow-y-auto bg-white px-6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
       >
         <TicketDetail ticket={t} onClose={() => openTicket(null)} />
       </div>

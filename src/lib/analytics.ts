@@ -47,11 +47,11 @@ export function computeKpis(tickets: Ticket[], feedback: Feedback[]) {
 
   const kpis: Kpi[] = [
     { label: 'Проблем всего', value: String(problems.length), raw: problems.length, hint: 'Зарегистрировано заявок о проблемах' },
-    { label: 'Kaizen-инициатив', value: String(kaizen.length), raw: kaizen.length, hint: 'Подано предложений по улучшению' },
+    { label: 'Идей улучшения', value: String(kaizen.length), raw: kaizen.length, hint: 'Подано предложений по улучшению' },
     { label: 'Выполнено проблем', ...completedProblems, hint: 'Выполненные / все заявки о проблемах' },
-    { label: 'Внедрено Kaizen', ...implemented, hint: 'Внедрённые / одобренные предложения' },
+    { label: 'Внедрено идей', ...implemented, hint: 'Внедрённые / одобренные предложения' },
     { label: 'Среднее время реакции', ...reaction, hint: 'От подачи до первого действия администратора' },
-    { label: 'Среднее время исполнения', ...execution, hint: 'От назначения исполнителя до выполнения' },
+    { label: 'Среднее время исполнения', ...execution, hint: 'От назначения работника до выполнения' },
     { label: 'Просроченных', ...overdue, hint: 'Нарушен дедлайн / все заявки со сроком' },
     { label: 'Удовлетворённость', ...sat, hint: 'Средняя оценка пользователей (1–5)' },
     { label: 'Повторные обращения', ...repeat, hint: 'Та же проблема в том же месте за 90 дней' },

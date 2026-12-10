@@ -5,14 +5,15 @@ import type { Priority, Profile, Status } from '../lib/types';
 import { cn, initials } from '../lib/utils';
 
 /* ---------------------------------- Button --------------------------------- */
-type Variant = 'primary' | 'pink' | 'outline' | 'ghost' | 'soft' | 'danger';
+type Variant = 'primary' | 'pink' | 'outline' | 'ghost' | 'soft' | 'danger' | 'solidDanger';
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-sky-500 text-white hover:bg-sky-600 active:bg-sky-700 shadow-sm shadow-sky-200',
-  pink: 'bg-pink-500 text-white hover:bg-pink-600 active:bg-pink-700 shadow-sm shadow-pink-200',
-  outline: 'border border-slate-200 bg-white text-ink hover:bg-slate-50',
+  primary: 'bg-lime text-forest hover:brightness-95 active:brightness-90',
+  pink: 'bg-forest text-white hover:bg-forest-soft',
+  outline: 'border-2 border-slate-200 bg-white text-forest hover:bg-slate-50',
   ghost: 'text-slate-600 hover:bg-slate-100',
-  soft: 'bg-ice text-ink hover:bg-slate-100 ring-1 ring-slate-100',
-  danger: 'bg-white text-rose-600 border border-rose-200 hover:bg-rose-50',
+  soft: 'bg-ice text-forest hover:bg-slate-100',
+  danger: 'bg-rose-50 text-rose-700 hover:bg-rose-100',
+  solidDanger: 'bg-rose-600 text-white hover:bg-rose-700',
 };
 
 export function Button({
@@ -37,8 +38,8 @@ export function Button({
       className={cn(
         'inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50',
         size === 'sm' && 'h-9 px-3.5 text-sm',
-        size === 'md' && 'h-11 px-5 text-sm',
-        size === 'lg' && 'h-13 px-6 text-base',
+        size === 'md' && 'h-12 px-5 text-[15px]',
+        size === 'lg' && 'h-14 px-6 text-[17px]',
         VARIANTS[variant],
         className,
       )}
@@ -52,15 +53,15 @@ export function Button({
 /* ---------------------------------- Badges --------------------------------- */
 export function StatusBadge({ status, className }: { status: Status; className?: string }) {
   return (
-    <span className={cn('inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold', STATUS_STYLE[status], className)}>
-      {status}
+    <span className={cn('inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold', STATUS_STYLE[status], className)}>
+      {status === 'Назначен исполнитель' ? 'Назначен работник' : status}
     </span>
   );
 }
 
 export function PriorityBadge({ priority }: { priority: Priority }) {
   return (
-    <span className={cn('inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold', PRIORITY_STYLE[priority])}>
+    <span className={cn('inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold', PRIORITY_STYLE[priority])}>
       {PRIORITY_LABEL[priority]}
     </span>
   );
@@ -75,13 +76,13 @@ export function Chip({ children, className }: { children: ReactNode; className?:
 }
 
 /* ---------------------------------- Avatar --------------------------------- */
-const AVATAR_COLORS = ['bg-sky-500', 'bg-pink-500', 'bg-violet-500', 'bg-emerald-500', 'bg-amber-500', 'bg-cyan-600', 'bg-rose-500'];
+const AVATAR_COLORS = ['bg-lime text-forest', 'bg-forest text-lime', 'bg-pink-200 text-pink-700', 'bg-sky-100 text-forest', 'bg-ink text-white'];
 export function Avatar({ profile, size = 36, className }: { profile?: Profile | null; size?: number; className?: string }) {
   const name = profile?.full_name ?? '?';
   const idx = profile ? [...profile.id].reduce((s, c) => s + c.charCodeAt(0), 0) % AVATAR_COLORS.length : 0;
   return (
     <span
-      className={cn('inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white', AVATAR_COLORS[idx], className)}
+      className={cn('inline-flex shrink-0 items-center justify-center rounded-full font-bold', AVATAR_COLORS[idx], className)}
       style={{ width: size, height: size, fontSize: size * 0.38 }}
     >
       {initials(name)}
@@ -117,12 +118,12 @@ export function Panel({ title, action, children, className }: { title?: ReactNod
 
 /* ---------------------------------- Forms ---------------------------------- */
 export const inputCls =
-  'w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-[15px] text-ink placeholder:text-slate-400 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100';
+  'w-full rounded-2xl border-2 border-slate-200 bg-white px-4 py-3 text-[15px] text-ink placeholder:text-slate-400 outline-none transition focus:border-forest';
 
 export function Field({ label, required, hint, children }: { label: string; required?: boolean; hint?: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-sm font-medium text-slate-600">
+      <span className="mb-1.5 block text-sm font-semibold text-ink">
         {label}
         {required ? <span className="text-pink-500"> *</span> : <span className="font-normal text-slate-400"> (необязательно)</span>}
       </span>
@@ -218,7 +219,7 @@ export function PhotoInput({
         <button
           type="button"
           onClick={() => ref.current?.click()}
-          className="flex h-32 w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-sky-200 bg-sky-50/50 text-sm font-medium text-sky-600 transition hover:bg-sky-50"
+          className="flex h-32 w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-sky-300 bg-sky-50 text-sm font-semibold text-forest transition hover:bg-sky-100"
         >
           {busy ? <Loader2 className="h-6 w-6 animate-spin" /> : <ImagePlus className="h-6 w-6" />}
           {busy ? 'Загрузка…' : 'Сделать фото или выбрать из галереи'}
@@ -259,8 +260,8 @@ export function Modal({
         )}
       >
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h3 className="text-lg font-semibold text-ink">{title}</h3>
-          <button onClick={onClose} className="rounded-full p-2 text-slate-500 hover:bg-slate-100" aria-label="Закрыть">
+          <h3 className="text-xl font-bold text-ink">{title}</h3>
+          <button onClick={onClose} className="flex h-10 w-10 items-center justify-center rounded-full bg-ice text-forest hover:bg-slate-100" aria-label="Закрыть">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -304,13 +305,13 @@ export function Segmented<T extends string>({
           key={o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-medium transition',
-            value === o.value ? 'bg-ink text-white' : 'bg-ice text-slate-600 hover:bg-slate-100',
+            'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[15px] font-semibold transition',
+            value === o.value ? 'bg-lime text-forest' : 'bg-ice text-forest hover:bg-slate-100',
           )}
         >
           {o.label}
           {o.count !== undefined && (
-            <span className={cn('rounded-full px-1.5 text-xs', value === o.value ? 'bg-white/20' : 'bg-white text-slate-500')}>{o.count}</span>
+            <span className={cn('rounded-full px-1.5 text-xs', value === o.value ? 'bg-forest/10' : 'bg-white text-slate-500')}>{o.count}</span>
           )}
         </button>
       ))}

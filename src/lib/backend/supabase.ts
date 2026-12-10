@@ -10,7 +10,7 @@ function check<T>(res: { data: T; error: { message: string } | null }): T {
 }
 
 function translate(msg: string): string {
-  if (/Invalid login credentials/i.test(msg)) return 'Неверный email или пароль';
+  if (/Invalid login credentials/i.test(msg)) return 'Неверный логин или пароль';
   if (/User already registered/i.test(msg)) return 'Пользователь с таким email уже зарегистрирован';
   if (/Password should be/i.test(msg)) return 'Пароль должен содержать минимум 6 символов';
   if (/Email not confirmed/i.test(msg)) return 'Email не подтверждён — проверьте почту';
@@ -147,7 +147,7 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
     },
 
     subscribe(me, onChange, onStatus) {
-      const channel = sb.channel(`kaizen-${me.id}`);
+      const channel = sb.channel(`otclick-${me.id}-${Date.now()}`);
       for (const table of ['tickets', 'ticket_history', 'notifications', 'feedback', 'profiles']) {
         channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => onChange());
       }

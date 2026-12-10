@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { backend } from '../lib/api';
-import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '../lib/constants';
+import { DEMO_ACCOUNTS, DEMO_PASSWORD, LOGIN_DOMAIN } from '../lib/constants';
 import { IS_DESKTOP_APP } from '../lib/device';
 import type { Profile, Role } from '../lib/types';
 
@@ -22,7 +22,16 @@ export const DEVICE_DENIED =
   'Админ-панель привязана к другому устройству. Войти как администратор можно только с него — ' +
   'или отвяжите устройство в админ-панели на привязанном компьютере/смартфоне.';
 export const DESKTOP_ADMIN_ONLY =
-  'Приложение для компьютера — это админ-панель Otclick. Пользователи и персонал работают в мобильном приложении.';
+  'Приложение для компьютера — это админ-панель Otclick. Студенты и работники пользуются приложением на телефоне.';
+export const ADMIN_DESKTOP_ONLY =
+  'Админ-панель приватная и открывается только в приложении Otclick Admin на компьютере. ' +
+  'На телефоне работают студенты и работники.';
+
+/** «bogdan» → bogdan@otclick.kz; полный email остаётся как есть */
+export function toEmail(login: string): string {
+  const l = login.trim().toLowerCase();
+  return l.includes('@') ? l : `${l}@${LOGIN_DOMAIN}`;
+}
 
 /**
  * Проверка доступа после входа:
@@ -33,6 +42,10 @@ async function admit(p: Profile): Promise<Profile> {
   if (IS_DESKTOP_APP && p.role !== 'admin') {
     await backend.signOut();
     throw new Error(DESKTOP_ADMIN_ONLY);
+  }
+  if (!IS_DESKTOP_APP && p.role === 'admin') {
+    await backend.signOut();
+    throw new Error(ADMIN_DESKTOP_ONLY);
   }
   if (p.role === 'admin' && backend.claimAdminDevice) {
     const res = await backend.claimAdminDevice();
@@ -60,12 +73,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(async (email: string, password: string) => {
     setAuthError(null);
-    setProfile(await admit(await backend.signIn(email, password)));
+    setProfile(await admit(await backend.signIn(toEmail(email), password)));
   }, []);
 
   const signUp = useCallback(async (email: string, password: string, fullName: string, position: string) => {
     setAuthError(null);
-    setProfile(await admit(await backend.signUp(email, password, fullName, position)));
+    setProfile(await admit(await backend.signUp(toEmail(email), password, fullName, position)));
   }, []);
 
   const demoLogin = useCallback(async (role: Role) => {

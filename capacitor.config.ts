@@ -4,7 +4,7 @@ const config: CapacitorConfig = {
   appId: 'kz.otclick',
   appName: 'Otclick',
   webDir: 'dist',
-  backgroundColor: '#0EA5E9',
+  backgroundColor: '#9FE870',
   android: {
     allowMixedContent: false,
   },

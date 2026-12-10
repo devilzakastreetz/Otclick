@@ -1,5 +1,3 @@
-import { useState } from 'react';
-import { Capacitor } from '@capacitor/core';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { DataProvider, useData } from './context/DataContext';
 import { ToastProvider } from './context/ToastContext';
@@ -7,41 +5,25 @@ import { Login } from './pages/Login';
 import { MobileApp } from './mobile/MobileApp';
 import { AdminDesktop } from './desktop/AdminDesktop';
 import { Logo } from './components/Logo';
-import { Spinner } from './components/ui';
 import { IS_DESKTOP_APP } from './lib/device';
 
-const VIEW_KEY = 'otclick-view';
-
-function initialView(): 'desktop' | 'mobile' {
-  if (Capacitor.isNativePlatform()) return 'mobile';
-  const saved = localStorage.getItem(VIEW_KEY);
-  if (saved === 'desktop' || saved === 'mobile') return saved;
-  return window.innerWidth >= 1024 ? 'desktop' : 'mobile';
-}
-
+/** Заставка: ярко-зелёный экран со знаком Otclick */
 function Splash() {
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-white">
-      <Logo size={64} />
-      <Spinner />
+    <div className="flex min-h-dvh flex-col items-center justify-center bg-lime">
+      <div className="splash-pop">
+        <Logo size={120} tone="mark" />
+      </div>
+      <p className="poster mt-4 text-[34px] text-forest">Otclick</p>
     </div>
   );
 }
 
 function Workspace() {
-  const { profile } = useAuth();
   const { loading } = useData();
-  const [view, setView] = useState(initialView);
-  const switchTo = (v: 'desktop' | 'mobile') => {
-    localStorage.setItem(VIEW_KEY, v);
-    setView(v);
-  };
-
   if (loading) return <Splash />;
-  // Приложение для компьютера — только админ-панель
-  if (IS_DESKTOP_APP) return <AdminDesktop />;
-  if (profile?.role === 'admin' && view === 'desktop') return <AdminDesktop onMobile={() => switchTo('mobile')} />;
-  return <MobileApp onDesktop={profile?.role === 'admin' && !Capacitor.isNativePlatform() ? () => switchTo('desktop') : undefined} />;
+  // Компьютер — только приватная админ-панель; телефон — студенты и работники
+  return IS_DESKTOP_APP ? <AdminDesktop /> : <MobileApp />;
 }
 
 function Gate() {

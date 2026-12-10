@@ -99,7 +99,7 @@ export function createLocalBackend(): Backend {
       const s = load();
       const p = s.profiles.find((x) => x.email?.toLowerCase() === email.trim().toLowerCase());
       const expected = p?.email ? (s.passwords[p.email] ?? DEMO_PASSWORD) : null;
-      if (!p || expected !== password) throw new Error('Неверный email или пароль');
+      if (!p || expected !== password) throw new Error('Неверный логин или пароль');
       sessionStorage.setItem(SESSION_KEY, p.id);
       return p;
     },
@@ -196,7 +196,7 @@ export function createLocalBackend(): Backend {
         actor_id: me.id,
         old_status: null,
         new_status: 'Новая',
-        comment: t.type === 'problem' ? 'Заявка о проблеме создана' : 'Kaizen-предложение подано',
+        comment: t.type === 'problem' ? 'Заявка о проблеме создана' : 'Идея улучшения подана',
         created_at: now,
       });
       s.profiles

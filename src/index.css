@@ -1,9 +1,55 @@
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/inter-tight';
 @import 'tailwindcss';
 
+/*
+ * Палитра Otclick: белый, чёрный, ярко-зелёный (лайм) и глубокий лесной зелёный.
+ * Дополнительно — тёплый оранжевый акцент и мягкие зеленовато-серые нейтрали.
+ * Имена палитр Tailwind (sky / pink / slate) переопределены, поэтому все
+ * компоненты автоматически получают новую расцветку.
+ */
 @theme {
-  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, 'Roboto', sans-serif;
-  --color-ink: #0f172a;
-  --color-ice: #f8fafc;
+  --font-sans: 'Inter Variable', 'Segoe UI', system-ui, -apple-system, 'Roboto', sans-serif;
+  --font-display: 'Inter Tight Variable', 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
+
+  --color-ink: #0e0f0c;
+  --color-ice: #f1f3ee;
+  --color-lime: #9fe870;
+  --color-lime-soft: #e2f6d5;
+  --color-forest: #163300;
+  --color-forest-soft: #2f5711;
+
+  /* «sky» → зелёная шкала бренда */
+  --color-sky-50: #f2faec;
+  --color-sky-100: #e2f6d5;
+  --color-sky-200: #c8efab;
+  --color-sky-300: #b3ec8c;
+  --color-sky-400: #9fe870;
+  --color-sky-500: #163300;
+  --color-sky-600: #2f5711;
+  --color-sky-700: #163300;
+
+  /* «pink» → тёплый оранжевый акцент */
+  --color-pink-50: #fff4ec;
+  --color-pink-100: #ffe5d2;
+  --color-pink-200: #ffd0ad;
+  --color-pink-300: #ffc091;
+  --color-pink-400: #ffa05c;
+  --color-pink-500: #f0631c;
+  --color-pink-600: #d4520e;
+  --color-pink-700: #a83f08;
+
+  /* «slate» → зеленовато-серые нейтрали */
+  --color-slate-50: #f7f8f5;
+  --color-slate-100: #eceee8;
+  --color-slate-200: #dfe2da;
+  --color-slate-300: #c5cabe;
+  --color-slate-400: #8f968a;
+  --color-slate-500: #6a7166;
+  --color-slate-600: #4b5247;
+  --color-slate-700: #353a31;
+  --color-slate-800: #22261f;
+  --color-slate-900: #121410;
 }
 
 html,
@@ -17,8 +63,26 @@ body {
   background: #ffffff;
   color: var(--color-ink);
   font-family: var(--font-sans);
+  font-feature-settings: 'cv11', 'ss01';
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+/* Крупный плакатный заголовок — как на референсе */
+.poster {
+  font-family: var(--font-display);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.035em;
+  line-height: 0.92;
 }
 
 button {
@@ -62,6 +126,37 @@ button {
     opacity: 1;
   }
 }
+@keyframes splash-pop {
+  0% {
+    transform: scale(0.6) rotate(-8deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.06) rotate(0);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--r, 0deg));
+  }
+  50% {
+    transform: translateY(-10px) rotate(var(--r, 0deg));
+  }
+}
+@keyframes pulse-dot {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(159, 232, 112, 0.7);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(159, 232, 112, 0);
+  }
+}
 .sheet-in {
   animation: sheet-in 0.24s ease-out;
 }
@@ -71,11 +166,35 @@ button {
 .toast-in {
   animation: toast-in 0.2s ease-out;
 }
+.splash-pop {
+  animation: splash-pop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.float {
+  animation: float 5s ease-in-out infinite;
+}
+.pulse-dot {
+  animation: pulse-dot 1.8s ease-in-out infinite;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .sheet-in,
   .drawer-in,
-  .toast-in {
+  .toast-in,
+  .splash-pop,
+  .float,
+  .pulse-dot {
     animation: none;
   }
+}
+
+@keyframes story-fill {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+.story-fill {
+  animation: story-fill 4.2s linear forwards;
 }

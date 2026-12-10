@@ -38,7 +38,7 @@ export function DashboardModule({ go }: { go: (m: string) => void }) {
 
   return (
     <>
-      <PageTitle title={`Добрый день, ${firstName(me.full_name)}!`} subtitle="Сводка системы непрерывных улучшений КазНУ им. аль-Фараби" />
+      <PageTitle title={`Добрый день, ${firstName(me.full_name)}!`} subtitle="Сводка заявок о неполадках: что новое, что в работе, что ждёт проверки" />
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         <KpiCard label="Новые и на рассмотрении" value={incoming.length} icon={<Wrench />} hint="Требуют решения администратора" />
         <KpiCard label="Отчёты на проверке" value={review.length} icon={<ClipboardCheck />} accent="pink" hint="Ожидают приёмки работ" />
@@ -106,7 +106,7 @@ export function ProblemsModule() {
     <>
       <PageTitle
         title="Управление заявками"
-        subtitle="Проблемы: классификация, приоритеты, назначение исполнителя и дедлайна. Нажмите на строку, чтобы открыть карточку."
+        subtitle="Заявки студентов: приоритет, назначение работника и срок. Нажмите на строку, чтобы открыть карточку."
       />
       <div className="mb-5 grid grid-cols-2 gap-4 xl:grid-cols-4">
         <KpiCard label="Всего проблем" value={problems.length} icon={<Wrench />} />
@@ -119,7 +119,7 @@ export function ProblemsModule() {
   );
 }
 
-/* ========================= 3. Kaizen-предложения ========================== */
+/* ========================= 3. Идеи улучшения ========================== */
 export function KaizenModule() {
   const { tickets } = useData();
   const kaizen = tickets.filter((t) => t.type === 'kaizen');
@@ -127,8 +127,8 @@ export function KaizenModule() {
   return (
     <>
       <PageTitle
-        title="Kaizen-предложения"
-        subtitle="Оценка целесообразности, ресурсов и рисков; одобрение с назначением исполнителя или мотивированное отклонение."
+        title="Идеи улучшений"
+        subtitle="Оценка целесообразности, ресурсов и рисков; одобрение с назначением работника или мотивированное отклонение."
       />
       <div className="mb-5 grid grid-cols-2 gap-4 xl:grid-cols-4">
         <KpiCard label="Подано идей" value={kaizen.length} icon={<Lightbulb />} accent="pink" />
@@ -152,7 +152,7 @@ export function KaizenModule() {
   );
 }
 
-/* ======================== 4. Управление персоналом ======================== */
+/* ======================== 4. Работники ======================== */
 export function StaffModule() {
   const me = useMe();
   const { profiles, tickets, feedback, updateProfile } = useData();
@@ -162,14 +162,14 @@ export function StaffModule() {
 
   return (
     <>
-      <PageTitle title="Управление персоналом" subtitle="Исполнители, их загрузка и качество работы; управление ролями пользователей." />
+      <PageTitle title="Работники" subtitle="Работники, их загрузка и качество работы; управление ролями пользователей." />
       <div className="grid gap-6 xl:grid-cols-5">
-        <Panel title="Загрузка исполнителей" className="xl:col-span-3">
+        <Panel title="Загрузка работников" className="xl:col-span-3">
           <WorkloadChart rows={rows} />
         </Panel>
         <Panel title="Сводка" className="xl:col-span-2">
           <div className="grid grid-cols-2 gap-3">
-            <KpiCard label="Исполнителей" value={rows.length} />
+            <KpiCard label="Работников" value={rows.length} />
             <KpiCard label="Задач в работе" value={rows.reduce((s, r) => s + r.active, 0)} />
             <KpiCard label="Просрочено" value={rows.reduce((s, r) => s + r.overdue, 0)} accent="pink" />
             <KpiCard label="Выполнено всего" value={rows.reduce((s, r) => s + r.done, 0)} />
@@ -177,7 +177,7 @@ export function StaffModule() {
         </Panel>
       </div>
 
-      <Panel title="Исполнители" className="mt-6">
+      <Panel title="Работники" className="mt-6">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-xs uppercase tracking-wide text-slate-400">
@@ -300,7 +300,7 @@ export function ControlModule() {
             <tr className="text-left text-xs uppercase tracking-wide text-slate-400">
               <th className="py-2 font-semibold">Заявка</th>
               <th className="py-2 font-semibold">Статус</th>
-              <th className="py-2 font-semibold">Исполнитель</th>
+              <th className="py-2 font-semibold">Работник</th>
               <th className="py-2 font-semibold">Дедлайн</th>
               <th className="py-2 font-semibold">Прогресс срока</th>
               <th className="py-2 font-semibold">Просрочка</th>
@@ -385,7 +385,7 @@ export function FeedbackModule() {
                 </div>
                 <p className="mt-2 text-sm text-slate-700">{f.comment ? `«${f.comment}»` : <span className="text-slate-400">Без комментария</span>}</p>
                 <p className="mt-2 text-xs text-slate-400">
-                  {t ? `#${t.number} ${t.title}` : '—'} · исполнитель: {ex?.full_name ?? '—'} · {formatDateTime(f.created_at)}
+                  {t ? `#${t.number} ${t.title}` : '—'} · работник: {ex?.full_name ?? '—'} · {formatDateTime(f.created_at)}
                 </p>
               </button>
             );
@@ -409,9 +409,9 @@ export function AnalyticsModule() {
     <>
       <PageTitle
         title="Аналитика и KPI"
-        subtitle="Показатели эффективности системы Kaizen. При нулевом знаменателе выводится «нет данных»."
+        subtitle="Показатели работы сервиса. Если данных для расчёта нет, выводится «нет данных»."
         action={
-          <Segmented value={type} onChange={setType} options={[{ value: 'all', label: 'Все' }, { value: 'problem', label: 'Проблемы' }, { value: 'kaizen', label: 'Kaizen' }]} />
+          <Segmented value={type} onChange={setType} options={[{ value: 'all', label: 'Все' }, { value: 'problem', label: 'Неполадки' }, { value: 'kaizen', label: 'Идеи' }]} />
         }
       />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 2xl:grid-cols-5">

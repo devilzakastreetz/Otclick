@@ -106,7 +106,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       changeStatus: async (t, to, patch = {}, comment, okText) =>
         (await run(
           () => backend.updateTicket(me, t.id, { ...patch, status: to, status_comment: comment?.trim() || null }),
-          okText ?? `#${t.number}: статус «${to}»`,
+          okText ?? `#${t.number}: статус «${to === 'Назначен исполнитель' ? 'Назначен работник' : to}»`,
         )) !== null,
       patchTicket: async (t, patch, okText) =>
         (await run(() => backend.updateTicket(me, t.id, patch), okText ?? 'Изменения сохранены')) !== null,
