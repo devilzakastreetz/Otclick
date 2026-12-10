@@ -85,9 +85,9 @@ jobs:
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
-          name: Otclick ${{ github.ref_name }} — макет
+          name: Otclick ${{ github.ref_name }}
           body: |
-            Прототип Otclick.
+            Otclick — заявки о неполадках в университете.
 
             | Устройство | Файл |
             |---|---|
@@ -96,6 +96,6 @@ jobs:
             | 📱 iPhone | веб-приложение: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/ → Safari → «Поделиться» → «На экран Домой» |
 
             Все версии работают с одной базой Supabase в реальном времени.
-            Админ-панель приватная: она привязывается к первому устройству, с которого вошёл администратор.
+            Админ-панель приватная: работает только в приложении для ПК и привязывается к первому компьютеру администратора.
           files: out/*
           fail_on_unmatched_files: true
